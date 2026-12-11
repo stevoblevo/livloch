@@ -114,6 +114,37 @@ test('Lean Back: the hero plays itself, goes where it is called, and the fold wo
   W.creases.forEach(c => { c.guard.alive = true; c.t = 0; c.cd = 0; }); assert.strictEqual(S.leanFold(), false, 'no fold while the crease is guarded'); W.creases[0].guard.alive = false; assert.strictEqual(S.leanFold(), true); assert.ok(W.creases[0].t > 0);
   const W2 = world(); assert.strictEqual(S.call(1), false, 'no calling outside Lean Back'); assert.strictEqual(S.leanFold(), false);
 });
+test('Play On (#75): the hero can be taken and given back in Lean Back, and nothing else moves', () => {
+  const W = world({ lean: true, auto: false }), p = W.player; assert.ok(S.call(2)); run(W, 20, keepAlive); S.setLens('ink');
+  W.creases[0].guard.alive = false; W.creases[0].t = 0; W.creases[0].cd = 0; assert.ok(S.leanFold()); W.fx.length = 0;
+  const snap = () => JSON.stringify({ t: W.t, x: p.x, z: p.z, hp: p.hp, souls: p.souls, total: p.total, level: p.level, lens: W.lens, lane: p.ai.lane, fold: W.creases.map(c => [c.t, c.from, c.to, c.n]), red: W.redNext, goals: W.goals, kills: W.kills, structs: W.structs.map(s => s.alive + ':' + s.hp), mode: [W.lean, W.dream, W.auto, W.mode] });
+  const a = snap(); assert.strictEqual(S.takeOver(), true); assert.strictEqual(snap(), a, 'taking the hero changes no match state');
+  assert.ok(W.hands && !p.useAI && W.lean && W.auto, 'the mode is still Lean Back; only the hands changed'); assert.deepStrictEqual(W.fx.map(e => e.k + ':' + e.on), ['hands:true']);
+  assert.strictEqual(S.takeOver(), false, 'taking it twice is not a second take'); assert.strictEqual(W.fx.length, 1, 'and says nothing');
+  assert.strictEqual(S.call(0), false, 'the chair does not call while the player walks'); assert.strictEqual(S.leanFold(), false); assert.strictEqual(p.ai.lane, 2);
+  // the player's wish is the only one obeyed: walk away from the called thread and stay there
+  const x0 = p.x, z0 = p.z; run(W, 4, w => { keepAlive(w); p.ctl.mx = -1; p.ctl.mz = 0; p.ctl.fire = false; }); assert.ok(x0 - p.x > 12, 'walked west by hand: ' + (x0 - p.x).toFixed(1));
+  const x1 = p.x, z1 = p.z; p.ctl.mx = p.ctl.mz = 0; run(W, 3, keepAlive); assert.ok(Math.hypot(p.x - x1, p.z - z1) < 0.5, 'no bot moves the hero while the player holds it');
+  W.fx.length = 0; const b = snap(); assert.strictEqual(S.resumeAuto(), true); assert.strictEqual(snap(), b, 'giving it back changes no match state');
+  assert.ok(!W.hands && p.useAI && W.lean && W.auto); assert.deepStrictEqual(W.fx.map(e => e.k + ':' + e.on), ['hands:false']); assert.strictEqual(S.resumeAuto(), false);
+  run(W, 50, keepAlive); assert.strictEqual(p.ai.lane, 2); assert.strictEqual(LL.nearestLane(p.x, p.z), 2, 'the hero went back to the thread it was called to'); assert.strictEqual(W.lens, 'ink', 'the view was kept');
+  const N = world({ auto: false }); assert.strictEqual(S.takeOver(), false, 'nothing to take in a played match'); assert.strictEqual(S.resumeAuto(), false);
+  const A = world({ auto: true }); assert.strictEqual(S.takeOver(), false, 'nor in Watch it run');
+  const L = world({ lean: true, auto: false }); S.takeOver(); S.setAuto(false); assert.ok(!L.hands && !L.lean && !L.player.useAI, 'the pause menu still ends the mode outright'); 
+});
+test('Play On (#75): the Dreamwalk director rests in the player\'s hands and carries on from what it finds', () => {
+  const W = world({ dream: true, auto: false }), p = W.player; run(W, 30, keepAlive); assert.ok(S.takeOver()); assert.ok(W.dream && W.lean && W.hands);
+  S.setLens('ink'); W.fx.length = 0; W.creases.forEach(c => { c.guard.alive = false; c.t = 0; c.cd = 0; }); // a fold the director would take, and a view it would not choose
+  let asked = false; const ev = run(W, C.RED_EVERY - 20, w => { keepAlive(w); w.creases.forEach(c => { c.guard.alive = false; }); if (w.mood && !w.mood.done) asked = true; });
+  assert.ok(ev.some(e => e.k === 'red'), 'the rain came while the player held the hero'); assert.ok(asked, 'and a mood was asked'); assert.ok(!ev.some(e => e.k === 'moodmiss' || e.k === 'moodsolved'), 'which the director left to the player');
+  assert.strictEqual(W.lens, 'ink', 'the director did not change the view'); assert.ok(!ev.some(e => e.k === 'lens' || e.k === 'dream' || e.k === 'call' || e.k === 'echo' || (e.k === 'fold' && e.p)), 'nor fold, call, echo or narrate a choice of its own');
+  W.red = 0; W.mood = null; W.structs.forEach(s => { s.dark = false; s.darkT = 0; }); W.fruit.forEach(f => { f.ripe = false; }); assert.ok(S.resumeAuto()); assert.strictEqual(W.dreamS.home, 'ink', 'the view it finds is its home now');
+  const ev2 = run(W, 5, w => { keepAlive(w); w.creases.forEach(c => { c.guard.alive = false; }); w.red = 0; w.structs.forEach(s => { s.dark = false; }); w.fruit.forEach(f => { f.ripe = false; }); }); assert.ok(ev2.some(e => e.k === 'fold' && e.p), 'awake again, it folds'); assert.strictEqual(W.lens, 'ink', 'and keeps the player\'s view while nothing asks for another');
+});
+test('Play On (#75) draws nothing from the seed: a take and a give in the same instant leave the match as it was', () => {
+  const fp = (hand) => { const W = world({ lean: true, auto: false, seed: 9 }); let s = ''; for (let i = 0; i < 90 * 30; i++) { if (hand && i === 600) { S.takeOver(); S.resumeAuto(); } S.step(1 / 30); for (const e of W.fx) if (e.k !== 'hands') s += e.k + ','; W.fx.length = 0; } return s.length + ':' + W.player.x.toFixed(4) + ':' + W.player.z.toFixed(4) + ':' + W.kills.join('/'); };
+  assert.strictEqual(fp(true), fp(false));
+});
 test('Rainwake pays half again only while the rain is red; Memory pays half', () => {
   const W = world(), h = W.player, got = (f) => { const a = h.total; f(); S._t.give(h, 100); return h.total - a; };
   assert.strictEqual(got(() => {}), 100); assert.strictEqual(got(() => { W.lens = 'rain'; }), 100); assert.strictEqual(got(() => { W.red = 10; }), 150); assert.strictEqual(got(() => { W.lens = 'memory'; }), 50);

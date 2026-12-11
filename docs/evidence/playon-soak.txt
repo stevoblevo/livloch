@@ -1,0 +1,16 @@
+Play On (#75): node tools/soak.js 4 1 on this branch. Byte-identical to the same command on main at eddf261 (diff printed nothing). Bots only; simulator output.
+  Gentle seed   7 anna   8:50 W standing 7-1 events 19502 fp 639d2858
+  Gentle seed  14 myra  11:15 W standing 7-0 events 35708 fp eab8c8f8
+  Gentle seed  21 skein 11:43 W standing 5-1 events 37339 fp 84795752
+  Gentle seed  28 rook   8:53 W standing 7-0 events 19658 fp f5ca6d49
+Gentle Reign wins 4/4 8:50W 11:15W 11:43W 8:53W
+  Even   seed   8 anna  12:18 W standing 1-2 events 30293 fp c8b866c7
+  Even   seed  15 myra  12:20 L standing 0-4 events 28618 fp bf4af690
+  Even   seed  22 skein 11:53 L standing 1-5 events 38489 fp adaff27e
+  Even   seed  29 rook  11:05 W standing 3-1 events 26696 fp 3b99e9c5
+Even Reign wins 2/4 12:18W 12:20L 11:53L 11:05W
+  Cruel  seed   9 anna  11:36 L standing 0-5 events 30425 fp fb28e9c7
+  Cruel  seed  16 myra  11:35 L standing 0-4 events 28967 fp fab04cd7
+  Cruel  seed  23 skein 11:24 L standing 2-3 events 36916 fp 2f44390f
+  Cruel  seed  30 rook  11:28 L standing 1-3 events 28288 fp 342bcf65
+Cruel Reign wins 0/4 11:36L 11:35L 11:24L 11:28L
