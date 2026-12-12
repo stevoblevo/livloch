@@ -2,6 +2,9 @@
 
 Every version of Livloch, newest first. Each one from 0.4 on is a `release/X.Y` branch that never moves, and the published ones stay playable at [stevoblevo.github.io/livloch/versions/](https://stevoblevo.github.io/livloch/versions/). The reasons behind each step are in [`docs/PLAN.md`](docs/PLAN.md); where each was published is in [`docs/IMPORT.md`](docs/IMPORT.md).
 
+## 0.30.1
+**Plays with no network.** Three.js r128 and the six font families are in the repository (`vendor/`, `fonts/`) instead of coming from cdnjs and Google Fonts at load. Nothing changes in play. A desktop build needs this (roadmap Phase 5), and the page no longer waits on two other servers to start. A test fails if the page reaches outside the repository again.
+
 ## 0.30
 **No more quiet stretches, a readable fold, warm Hypermetapunk, and sounds in the music's key.**
 
