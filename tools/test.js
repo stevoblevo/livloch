@@ -895,6 +895,15 @@ test('0.29 play: an arrival needs a landing among the Hush', () => {
   const W = world({ auto: false }), h = W.player; run(W, 5, keepAlive); const u = hushSmall(W, 1, 80 + C.ARRIVE.r + 6); LL.lanePoint(1, 80, PP); h.x = PP.x; h.z = PP.z; h.zip = { lane: 1, dir: 1, s: 80, s0: 20 }; const hp0 = u.hp; h.ctl.zip = true; S._t.heroStep(h, 1 / 30);
   assert.ok(!W.fx.some(e => e.k === 'arrive') && u.hp === hp0 && !h.zip, 'let go short of them, with none in reach of the landing, the ride ends quietly: the one ahead on the thread is not struck');
 });
+test('the page asks nothing of the network: scripts, styles and fonts are all in the repository', () => {
+  const root = path.join(__dirname, '..'), page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  for (const m of page.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]+)"[^>]*>/g)) { if (/rel="(?:canonical|alternate)"/.test(m[0])) continue;
+    assert.ok(!/^(?:https?:)?\/\//.test(m[1]), 'index.html loads ' + m[1]); if (!m[1].startsWith('data:')) assert.ok(fs.existsSync(path.join(root, m[1].split(/[?#]/)[0])), m[1] + ' is in the repository'); }
+  const css = fs.readFileSync(path.join(root, 'fonts', 'fonts.css'), 'utf8'), urls = [...css.matchAll(/url\(([^)]+)\)/g)].map(m => m[1]); assert.ok(urls.length >= 14, 'a face for every weight the page uses');
+  for (const u of urls) assert.ok(!/^(?:https?:|\/\/)/.test(u) && fs.existsSync(path.join(root, 'fonts', u)), 'fonts/' + u);
+  for (const f of fs.readdirSync(path.join(root, 'css'))) assert.ok(!/@import|url\(\s*['"]?(?:https?:)?\/\//.test(fs.readFileSync(path.join(root, 'css', f), 'utf8')), 'css/' + f + ' reaches outside');
+  const sb = {}; new Function('self', 'window', 'globalThis', fs.readFileSync(path.join(root, 'vendor', 'three.min.js'), 'utf8')).call(sb, sb, sb, sb); assert.strictEqual((sb.THREE || {}).REVISION, '128', 'vendor/three.min.js is r128');
+});
 test('the model never reads the look: sim and core have no presentation references', () => {
   for (const f of ['core.js', 'sim.js']) { const src = fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8').replace(/typeof window !== 'undefined' \? window : globalThis/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1'); // comments may talk about the rule; code may not break it
     for (const bad of [/\bLL\.gfx\b/, /\bLL\.ui\b/, /\bdocument\b/, /\bwindow\b/, /\blook\b/i, /\bLK\b/, /localStorage/]) assert.ok(!bad.test(src), f + ' mentions ' + bad); }

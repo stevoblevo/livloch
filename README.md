@@ -74,7 +74,7 @@ python3 -m http.server 8000      # then open http://localhost:8000
 node tools/test.js               # rule regressions and the motion rig (Node 20+)
 ```
 
-No build step, no bundler, nothing to install. Three.js r128 and the fonts load from cdnjs and Google Fonts, so the page needs a network connection.
+No build step, no bundler, nothing to install. Three.js r128 is in `vendor/` and the fonts are in `fonts/`, so the page asks nothing of the network: it plays offline, which a desktop build needs.
 
 ## How it is built
 

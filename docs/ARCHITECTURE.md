@@ -2,7 +2,7 @@
 
 A map for anyone about to change the code, person or agent. It describes the code as of 0.20; when a file's header comment and this page disagree, the header wins, and please fix this page.
 
-Livloch is one static page. `index.html` holds the markup and shared CSS, loads the Dreamwalk field-note stylesheet from `css/debrief.css`, loads Three.js r128 from cdnjs, then the plain scripts from `js/` in a fixed order. There is no build step, no bundler and no package to install. Every script is a self-contained function that hangs its part on one global, `LL`.
+Livloch is one static page. `index.html` holds the markup and shared CSS, loads the Dreamwalk field-note stylesheet from `css/debrief.css`, loads Three.js r128 from `vendor/` and the fonts from `fonts/` (nothing comes from the network), then the plain scripts from `js/` in a fixed order. There is no build step, no bundler and no package to install. Every script is a self-contained function that hangs its part on one global, `LL`.
 
 ## The one rule
 
@@ -36,7 +36,7 @@ if (document.body.dataset.look === 'origami') { /* */ } // and on this
 
 | # | File | Global | What it is | Reads | Writes |
 |---|---|---|---|---|---|
-| 0 | three.min.js (cdnjs) | `THREE` | Three.js r128 | | |
+| 0 | vendor/three.min.js | `THREE` | Three.js r128 | | |
 | 1 | [`js/core.js`](../js/core.js) | `LL`, `LL.C`, `LL.U` | Constants, the three threads (`LL.lanes`, `lanePoint`, `laneNearest`), heroes, items, fruit, views (`C.LENSES`), moods, the difficulty table (`C.DIFF`, since 0.27), goals, stars, the Cabinet, the concept plates. Data, not rules | nothing | nothing after load |
 | 2 | [`js/sim.js`](../js/sim.js) | `LL.sim` (`S`) | The whole match, headless: heroes, troopers, structures, the Hush (hollows, thieves, red rain), souls and orbs, the Ness, creases and the fold, fruit, moods, Echo, Dreamwalk, goals, stars. Bots and the player drive heroes through the same `hero.ctl` | `LL` | `W` |
 | 3 | [`js/motion.js`](../js/motion.js) | `LL.paperMotion` | How a painted body moves: stride by distance walked, aim, landing squash, lean, four damped springs for follow-through. Also a Node module, so tests can load it | a unit | its own rig object |

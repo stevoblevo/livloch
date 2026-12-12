@@ -27,9 +27,7 @@
 <meta name="twitter:image" content="https://saelion.co/livloch/art/card-0.22.jpg">
 <meta name="twitter:image:alt" content="Livloch: a traveller in a straw hat and red scarf, with a fox, above a lantern-lit valley, a castle and a loch monster.">
 <meta name="theme-color" content="#140f1c">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Spectral:ital,wght@0,400;0,600;1,400&family=Zen+Maru+Gothic:wght@400;700&family=Newsreader:ital,wght@0,300;0,400;1,300;1,400&family=DM+Mono:wght@300;400&display=swap">
+<link rel="stylesheet" href="fonts/fonts.css"><!-- the six families, kept in fonts/ so the page needs no network (a desktop build runs offline) -->
 <link rel="stylesheet" href="css/wardrobe.css"><!-- 0.23 wardrobe: its screen and its box on the end screen -->
 <link rel="stylesheet" href="css/guard.css"><!-- 0.26 guard: Dora's hat on the HUD and the touch Hat button -->
 <style>
@@ -496,7 +494,7 @@ body[data-look="glow"] #app::after { content: ""; position: absolute; inset: 0; 
   </section>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="vendor/three.min.js"></script><!-- Three.js r128, the same build cdnjs served, kept in vendor/ -->
 <script src="js/core.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/motion.js"></script>
