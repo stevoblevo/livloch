@@ -236,9 +236,12 @@ const shot = function (pg, name) { return pg.screenshot({ path: path.join(out, '
     await shot(pg, v.name + '-2-hands');
     c = await mid('#bHand'); const clear = await pg.evaluate(function () { const a = document.getElementById('hand').getBoundingClientRect(); return ['tFire', 'tJump', 'tDash', 'tReload', 'tZip', 'score', 'hpWrap', 'stam', 'bPause', 'ab0', 'ab1', 'ab2', 'mini', 'moons', 'cross', 'topR', 'quest'].filter(function (id) { const e = document.getElementById(id); if (!e || e.hidden) return false; const q = e.getBoundingClientRect(); return q.width > 0 && q.height > 0 && getComputedStyle(e).display !== 'none' && !(q.right <= a.left || q.left >= a.right || q.bottom <= a.top || q.top >= a.bottom); }); });
     check('with the touch HUD up, the waiting mode and its Resume button (thumb-sized) are clear of the play buttons and the top of the HUD', clear.length === 0 && c.h >= 44, { overlaps: clear, button: [Math.round(c.w), Math.round(c.h)] });
-    r = await read(pg); await tap(c.x, c.y); const tGave = await until(pg, function () { return !LL.sim.W.hands; }); s = await read(pg);
+    r = await read(pg); await pg.locator('#bHand').tap();
+    const tGave = await until(pg, function () { return !LL.sim.W.hands; });
+    await pg.locator('#lPlay').waitFor({ state: 'visible' }); s = await read(pg);
     check('a tap on Resume gives it back; same world, chair controls return', tGave && !s.hands && s.useAI && s.leanRow && !s.touch && kept(r, s).filter(function (k) { return k !== 'goals' && k !== 'level'; }).length === 0 && s.t >= r.t, { changed: kept(r, s), tag: s.tag });
-    c = await mid('#lPlay'); await tap(c.x, c.y); s = await read(pg);
+    await pg.locator('#lPlay').tap();
+    await pg.locator('#bHand').waitFor({ state: 'visible' }); s = await read(pg);
     check('a tap on Play takes it without moving', s.hands, { btn: s.btn });
     check('no page errors (' + v.name + ')', o.errs.length === 0, o.errs.length ? o.errs : undefined);
     await o.ctx.close();
@@ -251,9 +254,11 @@ const shot = function (pg, name) { return pg.screenshot({ path: path.join(out, '
     const before = await read(pg);
     await pg.keyboard.press('KeyK');
     const tookMode = await until(pg, function () { return LL.sim.W.hands; });
+    await pg.locator('#bHand').waitFor({ state: 'visible' });
     const during = await read(pg);
     await pg.keyboard.press('KeyK');
     const gaveMode = await until(pg, function () { return !LL.sim.W.hands; });
+    await pg.locator('#lPlay').waitFor({ state: 'visible' });
     const after = await read(pg);
     check(q.mode + ' keeps mode and world in Lighter graphics with reduced motion', tookMode && gaveMode && during.handShown && after.leanRow && before.id === during.id && during.id === after.id && before.mode === q.mode && during.mode === q.mode && after.mode === q.mode && during.dream === q.dream && after.dream === q.dream && after.useAI && after.t >= during.t && during.t >= before.t && o.errs.length === 0, { before: brief(before), during: brief(during), after: brief(after), errors: o.errs });
     await o.ctx.close();
