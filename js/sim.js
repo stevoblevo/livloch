@@ -16,6 +16,12 @@
    - DREAMWALK is Lean Back with the hands played too (o.dream): a director answers moods (missing once on purpose),
      wears the right view for rare fruit, dark houses and red rain, folds, calls and echoes, and says what it is doing
      through 'dream' events. It exists so a person can watch every hidden system and judge it.
+   - PLAY ON (#75) lets a person take the hero in the middle of a Lean Back or a Dreamwalk without ending either. W.hands
+     says whose the hero is right now: S.takeOver() gives it to the player, S.resumeAuto() hands it back. Nothing else
+     moves: the clock, the hero, the view, the called thread, folds and progress all stay, and W.lean, W.dream and
+     W.auto still name the mode the match was begun in. While the hands are the player's the Dreamwalk director rests
+     (it must not change the view or fold under a person); when it wakes it takes the view it finds as its home.
+     Neither call draws from W.rng.
    - VIEWS WITH A PRICE. Rainwake: souls are worth half again while the rain is red. Memory: lights hold twice as long
      and the dark passes twice as fast, and souls are worth half.
    - This file is the game. It never reads the renderer or the DOM (tools/test.js enforces that), so every rule can be
@@ -139,7 +145,7 @@ S.newWorld = function (o) {
     units: [], heroes: [], structs: [], troopers: [], strays: [], knots: [],
     projs: [], orbs: [], zones: [], obstacles: [], fx: [], st: [[], []], patron: [null, null],
     waveT: 4, waveN: 0, nextId: 1, player: null, kills: [0, 0], fray: false, front: [[0, 0, 0], [0, 0, 0]],
-    goals: { done: {}, orbs: 0 }, coordT: 0, cleanT: 0, mode: o.mode === 'fallen' ? 'fallen' : (o.mode === 'short' ? 'short' : 'match'), short: o.mode === 'short', stars: null, fallen: o.mode === 'fallen', lean: !!o.lean || !!o.dream, dream: !!o.dream, dreamS: { t: 3, moodT: 0, home: o.lens || 'snow', skip: {}, callT: 50 }, rec: [], recT: 0, echo: null, echoCd: 0, echoes: 0, lights: 0, fallN: 0, redEvery: o.mode === 'fallen' ? C.FALLEN_RED_EVERY : C.RED_EVERY, auto: !!o.auto || !!o.lean || !!o.dream, tune: o.tune || {}, calm: 0, warned: false, lens: o.lens || 'snow', mood: null, thin: false, moodsSolved: 0, thieves: [], thiefT: 150, red: 0, redNext: o.mode === 'fallen' ? C.FALLEN_RED_EVERY : C.RED_EVERY, hollowT: [38, 44, 50], mercy: false, great: [0, 0], rush: [0, 0], rushAll: [false, false], rushNext: [0, 0], gutter: false, ness: null,
+    goals: { done: {}, orbs: 0 }, coordT: 0, cleanT: 0, mode: o.mode === 'fallen' ? 'fallen' : (o.mode === 'short' ? 'short' : 'match'), short: o.mode === 'short', stars: null, fallen: o.mode === 'fallen', lean: !!o.lean || !!o.dream, dream: !!o.dream, dreamS: { t: 3, moodT: 0, home: o.lens || 'snow', skip: {}, callT: 50 }, rec: [], recT: 0, echo: null, echoCd: 0, echoes: 0, lights: 0, fallN: 0, redEvery: o.mode === 'fallen' ? C.FALLEN_RED_EVERY : C.RED_EVERY, auto: !!o.auto || !!o.lean || !!o.dream, hands: false, tune: o.tune || {}, calm: 0, warned: false, lens: o.lens || 'snow', mood: null, thin: false, moodsSolved: 0, thieves: [], thiefT: 150, red: 0, redNext: o.mode === 'fallen' ? C.FALLEN_RED_EVERY : C.RED_EVERY, hollowT: [38, 44, 50], mercy: false, great: [0, 0], rush: [0, 0], rushAll: [false, false], rushNext: [0, 0], gutter: false, ness: null,
     slack: { lane: -1, t: 0, next: C.SLACK.first, warned: false, n: 0 } // 0.28 play: the slack thread
   };
   buildObstacles(); buildStructs(); buildStrays(); buildNess(); buildCreases(); buildFruit(); buildHeroes(o);
@@ -580,7 +586,22 @@ S.buy = function (h, idx) {
   h.souls -= it.cost; h.items.push(idx); recompute(h);
   fx({ k: 'buy', u: h, item: idx }); return true;
 };
-S.setAuto = function (on) { W.auto = on; if (!on) { W.lean = false; W.dream = false; } if (W.player) { W.player.useAI = on; W.player.botMul = 1; } };
+S.setAuto = function (on) { W.auto = on; W.hands = false; if (!on) { W.lean = false; W.dream = false; } if (W.player) { W.player.useAI = on; W.player.botMul = 1; } };
+
+/* Play On (#75). See DESIGN. Both return false when there is nothing to hand over, so callers need not ask first. */
+S.takeOver = function () {
+  const p = W && W.player; if (!p || !W.lean || W.hands || W.over) return false;
+  W.hands = true; p.useAI = false; p.botMul = 1;
+  const c = p.ctl; c.mx = c.mz = 0; c.fire = false; // the bot's last wish is not the player's first
+  fx({ k: 'hands', on: true }); return true;
+};
+S.resumeAuto = function () {
+  const p = W && W.player; if (!p || !W.hands) return false;
+  W.hands = false; p.useAI = true; p.botMul = 1;
+  const c = p.ctl; c.mx = c.mz = 0; c.fire = false; c.jumpHeld = false;
+  if (W.dream) { const D = W.dreamS; D.home = W.lens; D.t = 1; D.moodT = 0; } // the director carries on from what it finds
+  fx({ k: 'hands', on: false }); return true;
+};
 
 /* ---------- vulnerability ---------- */
 /* Echo. See DESIGN. */
@@ -636,10 +657,10 @@ function dreamStep(dt) {
 }
 /* Lean Back hands. The hero plays itself; these are what is left to the player. */
 S.call = function (lane) {
-  const p = W && W.player; if (!p || !W.lean || lane < 0 || lane > 2) return false;
+  const p = W && W.player; if (!p || !W.lean || W.hands || lane < 0 || lane > 2) return false; // #75: not while the player walks it
   p.ai.lane = lane; p.ai.callT = 1e9; /* stays until the player calls again */ fx({ k: 'call', lane: lane }); return true;
 };
-S.leanCrease = function () { if (!W || !W.lean) return -1; for (let i = 0; i < W.creases.length; i++) { const c = W.creases[i]; if (c.t <= 0 && c.cd <= 0 && !c.guard.alive) return i; } return -1; };
+S.leanCrease = function () { if (!W || !W.lean || W.hands) return -1; for (let i = 0; i < W.creases.length; i++) { const c = W.creases[i]; if (c.t <= 0 && c.cd <= 0 && !c.guard.alive) return i; } return -1; };
 S.leanFold = function () {
   const i = S.leanCrease(); if (i < 0) return false;
   const c = W.creases[i], p = W.player; let na = 0, nb = 0;
@@ -1983,7 +2004,7 @@ function separate() {
 S.step = function (dt) {
   if (!W || W.over) return;
   W.t += dt;
-  echoStep(dt); if (W.dream) dreamStep(dt);
+  echoStep(dt); if (W.dream && !W.hands) dreamStep(dt); // #75: the director rests while the player has the hero
   W.waveT -= dt; if (W.waveT <= 0) { W.waveT = 24; spawnWave(); }
   if (!W.fray && W.t > 900) { W.fray = true; fx({ k: 'fray' }); }
   if (W.t > 1200 && !W.fallen) {

@@ -73,7 +73,7 @@ UI.init = function (handlers) {
     on('bPerf', function () { const r = LL.perfReport(); if (!r) return; const done = function (ok) { $('perfNote').textContent = ok ? 'Copied. Paste it into issue #25 on github.com/stevoblevo/livloch.' : 'Could not copy; read it off above.'; }; try { navigator.clipboard.writeText(r.text).then(function () { done(true); }, function () { done(false); }); } catch (err) { done(false); } }); }
   on('bEcho', H.echo); on('lEcho', H.echo); on('lFast', function () { $('lFast').textContent = H.fast() + '×'; });
   $('cDream').addEventListener('click', function () { cfg.dream = !cfg.dream; H.save(); modeLine(); LL.audio.init(); LL.audio.ui(); });
-  on('bAuto', H.auto); on('bInk', H.view); on('bCab', UI.showCab); on('bCabClose', function () { snuffRun = null; show('title'); });
+  on('bAuto', H.auto); on('bHand', H.hand); on('lPlay', H.hand); /* #75 */ on('bInk', H.view); on('bCab', UI.showCab); on('bCabClose', function () { snuffRun = null; show('title'); });
   { let taps = 0; const all = $('oAll'); all.checked = !!cfg.all; $('lAll').hidden = !cfg.all; $('bCab').hidden = false;
     $('hSet').addEventListener('click', function () { if (++taps >= 5) { $('lAll').hidden = false; LL.audio.ui('ok'); } }); // the hidden switch: five taps on the word Settings
     all.addEventListener('change', function () { cfg.all = all.checked; H.save(); }); }
@@ -167,7 +167,7 @@ function show(name) {
 /* 0.28 face: on the title the mute button scrolls with the heading, clear of the hero cards; elsewhere it sits over the screen */
 function muteHome(name) { const m = $('bMute'), host = name === 'title' ? $('title') : $('app'); if (m && host && m.parentNode !== host) { if (name === 'title') host.insertBefore(m, host.firstChild); else $('hud').after(m); } }
 UI.show = function (name) { show(name); }; // 0.23 wardrobe: js/wardrobe.js opens its own screen (#ward) through this
-UI.showTitle = function () { $('hud').hidden = true; document.body.classList.remove('lean'); show('title'); UI.record(); if (UI.modeLine) UI.modeLine(); };
+UI.showTitle = function () { $('hud').hidden = true; document.body.classList.remove('lean', 'hands'); $('hand').hidden = true; handKey = ''; show('title'); UI.record(); if (UI.modeLine) UI.modeLine(); };
 
 /* 0.26 shots: the ammo row. One icon in the shape of the gun's shot per round (or per few rounds for a big magazine, at most
    AMMO_MAX icons); full ones in the hero's colour, spent ones faint; while reloading they fill from the left. */
@@ -207,15 +207,32 @@ UI.startHUD = function (w) {
   viewTag(W.lens); $('lvN').textContent = String(p.level); // 0.28 face
   $('feed').innerHTML = ''; $('dead').hidden = true; lastSouls = -1; hurt = 0;
   nums.forEach(n => { n.life = 0; n.el.style.opacity = 0; });
-  document.body.classList.toggle('lean', !!W.lean); dreamSeen = []; dreamQ = []; dreamT = 0; wasMercy = false; $('dreamCard').hidden = true; $('lFast').hidden = !W.dream; $('lFast').textContent = '1×'; $('calls').hidden = true;
+  handShow(); dreamSeen = []; dreamQ = []; dreamT = 0; wasMercy = false; $('dreamCard').hidden = true; $('lFast').hidden = !W.dream; $('lFast').textContent = '1×'; $('calls').hidden = true;
   document.querySelector('#score .t0 .nm').textContent = W.fallen ? 'Lights ' : 'Reign '; $('autoTag').textContent = W.lean ? 'Lean back · the view, the thread and the fold are yours' : 'Auto · the valley plays itself';
   if (W.short && !W.dream) UI.banner('First rain.', 'Five minutes until it comes down red. Do the thing under the map', 6);
   else if (W.dream) UI.banner('Dreamwalk.', 'Sit back. Each hidden thing is named the first time it happens. Faster is the last button', 7);
   else if (W.fallen) UI.banner('The valley is already lost.', 'Hold the last lantern. Every small one put down gives a light back for ' + C.LIT_T + ' seconds', 7);
   else if (W.lean) UI.banner('Sit back.', 'Your hero plays itself. Change the view, call a thread, fold when it lights', 6);
   else UI.banner('The ' + C.LANE_NAME[1] + ' is yours.', 'Your side holds the other two. Shop any time with ' + (LL.input.device === 'kbm' ? 'B' : 'the Shop button') + '.', 5);
-  $('bAuto').textContent = W.auto ? 'Take the wheel' : 'Let it play itself';
+  $('bAuto').textContent = autoLabel();
 };
+/* PLAY ON (#75). In a Lean Back or a Dreamwalk the hero can be taken and given back. The model says whose it is (W.hands);
+   this draws it. body.lean is the chair's HUD: #leanTag names the mode and #lPlay takes the hero. body.hands is the player's
+   own HUD with the mode waiting: #hand names it and #bHand gives the hero back. Both buttons name the key for the device in
+   hand. No banner: a line in the feed and one soft sound, so taking the hero never covers the fight. */
+const modeName = function () { return W.dream ? 'Dreamwalk' : 'Lean back'; };
+function autoLabel() { return W.lean ? (W.hands ? 'Resume ' + modeName() : 'Play it yourself') : (W.auto ? 'Take the wheel' : 'Let it play itself'); }
+let handKey = '';
+function handShow() {
+  const on = !!W.lean && !W.over, hands = on && !!W.hands, dev = LL.input.device, key = on + '|' + hands + '|' + dev + '|' + W.dream;
+  if (key === handKey) return; handKey = key;
+  document.body.classList.toggle('lean', on && !hands); document.body.classList.toggle('hands', hands);
+  const k = dev === 'kbm' ? ' · K' : (dev === 'pad' ? ' · L3' : ''), set = function (id, t) { const e = $(id); if (e.textContent !== t) e.textContent = t; };
+  $('hand').hidden = !hands;
+  set('leanTag', on && !hands ? modeName() + ' · it plays itself' : ''); set('lPlay', 'Play' + k);
+  set('handTag', hands ? (dev === 'touch' ? 'Your hands' : 'Your hands · ' + modeName() + ' waits') : ''); set('bHand', 'Resume ' + modeName() + k);
+  ['lPlay', 'bHand'].forEach(function (id) { if (dev === 'kbm') $(id).setAttribute('aria-keyshortcuts', 'K'); else $(id).removeAttribute('aria-keyshortcuts'); });
+}
 UI.coach = function (text) { const c = $('coach'); c.hidden = !text; if (text) c.textContent = text; };
 UI.banner = function (text, small, secs) {
   const b = $('banner'); b.innerHTML = esc(text) + (small ? '<small>' + esc(small) + '</small>' : ''); b.classList.add('on'); document.body.classList.add('banner-on'); bannerT = secs || 3.5; /* 0.30 feel: banner-on lets the feed and objective make room (css/hud.css) */
@@ -297,6 +314,9 @@ UI.fx = function (e) {
     case 'goal': { const q = $('quest'); feed('<b>Done</b> · ' + e.line + (e.pay ? ' · +' + e.pay : '')); q.classList.remove('done'); void q.offsetWidth; q.classList.add('done'); LL.audio.ui('ok'); break; }
     case 'echo': feed('<b>Echo</b> · ' + Math.round(e.len) + ' seconds of you' + (e.mem ? ', remembered whole' : '')); break;
     case 'echoend': if (e.shots) feed('The echo fired ' + e.shots + ' times and went'); break;
+    case 'hands': handShow(); // #75
+      feed(e.on ? 'The hero is <b>yours</b>. ' + modeName() + ' waits' : '<b>' + modeName() + '</b> carries on from here'); LL.audio.ui();
+      break;
     case 'call': feed('Called to the <b>' + C.LANE_NAME[e.lane] + '</b>'); break;
     case 'lightkept': feed('A light, and nowhere dark to put it (' + e.n + ')'); break;
     case 'snuff': if (e.faded) { feed('The light on the ' + C.LANE_NAME[e.u.lane] + ' ' + e.u.kind + ' burned down'); break; } if (W.fallen) { feed('A hush took the light from the ' + C.LANE_NAME[e.u.lane] + ' ' + e.u.kind); break; } UI.banner('The light is gone from your ' + C.LANE_NAME[e.u.lane] + ' ' + e.u.kind + '.', 'It cannot fire until the hush carrying its light is caught', 5); break;
@@ -382,12 +402,12 @@ function board() {
   return h + '</table>';
 }
 UI.showPause = function (onOff) {
-  if (onOff) { $('sbPause').innerHTML = board(); $('oAuto').checked = H.autoFire(); $('bAuto').textContent = W.auto ? 'Take the wheel' : 'Let it play itself'; { const r = LL.perfReport(); $('perf').textContent = r ? r.text.split('\n').slice(1, 5).join(' · ') : 'Play for a few seconds, then pause again.'; $('perfNote').textContent = ''; } show('pause'); }
+  if (onOff) { $('sbPause').innerHTML = board(); $('oAuto').checked = H.autoFire(); $('bAuto').textContent = autoLabel(); { const r = LL.perfReport(); $('perf').textContent = r ? r.text.split('\n').slice(1, 5).join(' · ') : 'Play for a few seconds, then pause again.'; $('perfNote').textContent = ''; } show('pause'); }
   else show(null);
 };
 UI.showOver = function () {
   const win = W.winner === 0, t = U.fmtTime(W.t);
-  document.body.classList.remove('lean'); $('calls').hidden = !dreamSeen.length; document.querySelector('#over .panel').classList.toggle('with-debrief', !!dreamSeen.length); if (dreamSeen.length) callsDraw();
+  handShow(); $('calls').hidden = !dreamSeen.length; document.querySelector('#over .panel').classList.toggle('with-debrief', !!dreamSeen.length); if (dreamSeen.length) callsDraw();
   $('stars').hidden = !W.short;
   if (W.short && W.stars) { const n = LL.STARS.filter(function (x) { return W.stars[x.id]; }).length, cf = LL.cfg;
     $('overH').innerHTML = n === 5 ? 'Five stars. <em>The rain found nothing.</em>' : (n >= 3 ? 'The rain has passed. <em>' + n + ' of 5.</em>' : 'The rain has passed. ' + n + ' of 5.');
@@ -449,7 +469,7 @@ function hatHudInit() {
   const t = $('touch'); if (t) t.appendChild(tb);
 }
 function hatHud(p) {
-  const hud = $('hatHud'), tb = $('tHat'); if (!hud) return; const Ht = p.def.air && p.def.air.hat, show = !!Ht && p.alive && !W.lean;
+  const hud = $('hatHud'), tb = $('tHat'); if (!hud) return; const Ht = p.def.air && p.def.air.hat, show = !!Ht && p.alive && !(W.lean && !W.hands);
   if (hud.hidden === show) hud.hidden = !show; if (!show) { if (tb && !tb.hidden) tb.hidden = true; return; }
   const n = Math.min(p.hatN || 0, Ht.need), ready = n >= Ht.need && !p.hat, pips = hud.querySelectorAll('i');
   for (let i = 0; i < pips.length; i++) { const on = p.hat ? false : i < n; if (pips[i].classList.contains('on') !== on) pips[i].classList.toggle('on', on); }
@@ -473,7 +493,7 @@ UI.frame = function (dt, w, view, info) {
   hurt = Math.max(0, hurt - dt * 1.6);
   const hpF = p.hp / p.maxHp;
   $('vig').style.opacity = p.alive ? Math.min(0.9, hurt * 0.7 + (hpF < 0.35 ? (0.35 - hpF) * 2 : 0)) : 0;
-  const cr = $('cross'); cr.className = info.orb ? 'orb' : (info.hot ? 'hot' : ''); cr.style.visibility = p.alive && !W.auto ? 'visible' : 'hidden';
+  const cr = $('cross'); cr.className = info.orb ? 'orb' : (info.hot ? 'hot' : ''); cr.style.visibility = p.alive && (!W.auto || W.hands) ? 'visible' : 'hidden';
   for (let i = 0; i < 3; i++) {
     const b = $('ab' + i), cd = p.cds[i], locked = i === 2 && p.level < C.ULT_LEVEL;
     b.classList.toggle('locked', locked); b.classList.toggle('cd', cd > 0); b.classList.toggle('ready', !locked && cd <= 0 && p.alive);
@@ -497,12 +517,13 @@ UI.frame = function (dt, w, view, info) {
   { const g = S.goal(), q = $('quest'), t = g ? g.id : ''; if (q.dataset.g !== t) { q.dataset.g = t; q.hidden = !g || W.dream; if (g) q.innerHTML = '<small>NEXT</small>' + g.line + (g.pay ? ' · <b>+' + g.pay + '</b>' : ''); } }
   { const er = S.echoReady(), be = $('bEcho'), le = $('lEcho'); if (be.disabled === er) be.disabled = !er; if (le.disabled === er) le.disabled = !er; }
   if (W.dream) { if (W.mercy && !wasMercy) dreamShow('mercy'); wasMercy = W.mercy; dreamT -= dt; if (dreamT <= 0 && (dreamQ.length || !$('dreamCard').hidden)) dreamNext(); }
-  if (W.lean) { const ok = S.leanCrease() >= 0, lf = $('lFold'); if (lf.disabled === ok) lf.disabled = !ok; for (let l = 0; l < 3; l++) { const b = $('lCall' + l), on = String(p.ai.lane === l); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); } } $('k1').textContent = W.kills[1];
+  handShow(); // #75: follows the device in hand
+  if (W.lean && !W.hands) { const ok = S.leanCrease() >= 0, lf = $('lFold'); if (lf.disabled === ok) lf.disabled = !ok; for (let l = 0; l < 3; l++) { const b = $('lCall' + l), on = String(p.ai.lane === l); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); } } $('k1').textContent = W.kills[1];
   $('dead').hidden = p.alive || UI.screen === 'shop'; if (!p.alive) $('deadT').textContent = Math.ceil(p.respT);
   { // with the mouse captured the buttons cannot be clicked, so the keys are written on them
-    const kb = LL.input.device === 'kbm' && !W.lean, k = $('keys'); if (k.hidden === kb) k.hidden = !kb;
+    const kb = LL.input.device === 'kbm' && !(W.lean && !W.hands), k = $('keys'); if (k.hidden === kb) k.hidden = !kb;
     const t = kb ? 'Press B to spend souls while you wait' : 'Spend souls while you wait', d = $('bDeadShop'); if (d.textContent !== t) d.textContent = t; }
-  $('autoTag').hidden = !W.auto;
+  $('autoTag').hidden = !W.auto || W.lean; // #75: a Lean Back or a Dreamwalk is named by #hand
   hatHud(p); // 0.26 guard: Dora's hat and the touch Hat button
   { const bf = $('buffs'), a = []; if (p.zestT > 0) a.push('Lemon ' + Math.ceil(p.zestT)); if (p.furyT > 0) a.push('Verde Limón ' + Math.ceil(p.furyT)); if (p.hipsT > 0) a.push('Rose hips ' + Math.ceil(p.hipsT)); if (W.pull[p.team] > 0) a.push('orbs come to you ' + Math.ceil(W.pull[p.team]));
     bf.hidden = !a.length; if (a.length) { const t = a.join(' · '); if (bf.textContent !== t) bf.textContent = t; } }
@@ -510,9 +531,9 @@ UI.frame = function (dt, w, view, info) {
   const gr = $('great'), g0 = W.great[p.team], g1 = W.great[1 - p.team];
   if (g0 > 0 || g1 > 0) { gr.hidden = false; gr.className = g0 > 0 ? 'mine' : 'theirs'; gr.textContent = (g0 > 0 ? 'Greatness · ' + Math.ceil(g0) : 'Hush Greatness · ' + Math.ceil(g1)) + 's'; } else gr.hidden = true;
   const pm = $('prompt'), tz = $('tZip');
-  if (p.alive && !W.auto && info.canFold) {
+  if (p.alive && (!W.auto || W.hands) && info.canFold) {
     pm.hidden = false; pm.innerHTML = '<b>' + (LL.input.device === 'pad' ? 'D-pad up' : 'T') + '</b> · fold the valley'; tz.hidden = false; tz.textContent = 'Fold';
-  } else if (p.alive && !W.auto && (info.canZip || p.zip)) {
+  } else if (p.alive && (!W.auto || W.hands) && (info.canZip || p.zip)) {
     const dev = LL.input.device, key = dev === 'pad' ? 'D-pad up' : 'T';
     pm.hidden = false; pm.innerHTML = p.zip ? '<b>' + (dev === 'pad' ? 'A' : 'Space') + '</b> · let go' : '<b>' + key + '</b> · ride the thread';
     tz.hidden = false; tz.textContent = p.zip ? 'Let go' : 'Ride thread';

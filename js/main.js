@@ -8,7 +8,11 @@
    - Aim is a ray from the camera through the crosshair; the sim says what it hits. Touch and pad get a gentle pull
      toward a target near the crosshair, and touch fires by itself when the ring is on something.
    - Looks, including the Inkblot toggle, are switched here. The view the player wears is model state (S.setLens),
-     because some rules depend on it; the renderer only follows W.lens. */
+     because some rules depend on it; the renderer only follows W.lens.
+   - Play On (#75): in a Lean Back or a Dreamwalk the hero can be taken and given back without ending the mode. Moving,
+     jumping, dashing, firing or pressing on the valley takes it (wantsHands); K, L3, the HUD button or the pause menu
+     take it or give it back (hand). The model holds the truth (W.hands, S.takeOver, S.resumeAuto); this file only decides
+     when to ask and looks after the pointer. The input that took the hero is used once, in the same frame, as play. */
 (function () {
 'use strict';
 const LL = window.LL, C = LL.C, S = LL.sim, U = LL.U, R = LL.gfx, A = LL.audio, I = LL.input, UI = LL.ui, F = LL.face; // 0.28 face: LL.face, the title and the walk in
@@ -32,7 +36,7 @@ const autoFireOn = () => cfg.autoFire == null ? I.device === 'touch' : cfg.autoF
 /* Changing the view is a player action. The model is told (S.setLens) and owns what it means; the renderer just follows. */
 function setLook(id) { if (!R.LOOKS[id]) id = 'snow'; cfg.look = id; save(); document.body.setAttribute('data-look', id); R.setLook(id); UI.lookChips(); if (W && (state === 'play' || state === 'pause')) S.setLens(id); }
 function restoreLook() { if (R.look !== R.LOOKS[cfg.look]) { document.body.setAttribute('data-look', cfg.look); R.setLook(cfg.look); } } // after a Dreamwalk, the saved look comes back
-function nextView() { const L = C.LENSES; setLook(L[(L.indexOf(cfg.look) + 1) % L.length]); }
+function nextView() { const L = C.LENSES, cur = W && W.dream && state === 'play' ? W.lens : cfg.look; setLook(L[(L.indexOf(cur) + 1) % L.length]); } // #75: in a Dreamwalk the next view follows the one being worn, which the director may have chosen
 /* Inkblot view is a way of looking, never a rule: it flips the look and back. */
 function toggleInk() { if (cfg.look === 'ink') setLook(R.LOOKS[cfg.lookPrev] && cfg.lookPrev !== 'ink' ? cfg.lookPrev : 'snow'); else { cfg.lookPrev = cfg.look; setLook('ink'); } }
 function attract(again) {
@@ -53,6 +57,7 @@ function play(auto) {
   start(auto); if (F) F.plain();
 }
 function start(auto) {
+  held = freed = false; // #75
   A.init(); A.ui('ok'); A.duck(false); A.cue('valley');
   W = S.newWorld({ heroPick: cfg.hero, difficulty: cfg.diff, auto: !!auto, seed: (Date.now() & 0xfffff) + 11, lens: cfg.look, mode: cfg.mode, lean: !auto && cfg.lean, dream: !auto && cfg.dream }); speed = 1;
   lens0 = W.lens; restoreLook(); R.build(W); UI.startHUD(W);
@@ -62,12 +67,26 @@ function start(auto) {
   if (!auto && !W.lean) I.lock();
 }
 function pause() { if (state !== 'play' || W.over) return; if (UI.screen === 'shop') UI.toggleShop(false); state = 'pause'; pausedAt = performance.now(); I.play = false; UI.showPause(true); I.unlock(); A.duck(true); }
-function resume() { if (state !== 'pause') return; state = 'play'; I.play = true; UI.showPause(false); I.lock(); last = performance.now(); A.duck(false); }
+function resume() { if (state !== 'pause') return; state = 'play'; I.play = true; UI.showPause(false); if (!W.auto || W.hands) I.lock(); /* #75: a watched valley leaves the pointer free for its buttons */ last = performance.now(); A.duck(false); }
 function quit() { I.unlock(); UI.showTitle(); attract(); }
 
-function playerControl(dt) {
+/* Play On (#75). A deliberate movement or action while the valley plays itself: a held direction or a pushed stick, fire,
+   jump, dash, the hat, or a press on the valley. Lean Back's own hands (Q E F, T, C, V) are not in this list. */
+let held = false, freed = false; // held: a direction or fire still down from before the hero was given back. freed: we let the pointer go ourselves
+function wantsHands() {
+  if (!W.lean || W.hands || W.over || UI.screen !== null) return false;
+  const level = Math.abs(I.mx) + Math.abs(I.my) > (I.device === 'touch' ? 0.5 : 0.35) || I.fire;
+  if (held) { if (level) return I.e.jump || I.e.dash || I.e.hat || I.e.grab; held = false; } // giving it back with W still down must not take it straight back
+  return level || I.e.jump || I.e.dash || I.e.hat || I.e.grab;
+}
+function takeHands() { if (!S.takeOver()) return false; held = false; if (I.device === 'kbm') I.lock(); return true; }
+function giveHands() { if (!S.resumeAuto()) return false; held = true; if (I.locked) freed = true; I.unlock(); return true; }
+function hand() { if (state !== 'play' || !W || !W.lean || W.over || UI.screen !== null) return; if (W.hands) giveHands(); else takeHands(); }
+
+function playerControl(dt, allowTake) {
   const p = W.player, c = p.ctl, menu = UI.screen !== null;
   info.hot = info.orb = false; info.canZip = false; info.canFold = false;
+  if (p.useAI && allowTake && wantsHands()) takeHands(); // #75: falls through, so the key that took the hero also moves it
   if (p.useAI) {
     if (W.lean) { for (let i = 0; i < 3; i++) if (I.take('ab' + i)) S.call(i); if (I.take('zip')) S.leanFold(); if (I.take('echo')) S.echo(); } // Lean Back: Q E F call a thread, T folds
     view.yaw += U.angDiff(p.yaw, view.yaw) * Math.min(1, dt * 3); view.pitch += (p.pitch * 0.6 - 0.1 - view.pitch) * Math.min(1, dt * 3);
@@ -158,18 +177,20 @@ function frame(now) {
   if (state === 'play' && raw > 0 && raw < 1000) { perf[perfI++ % 900] = raw; } // the last 900 frames, for the report
   const devSens = I.device === 'touch' && R.portrait ? 1.15 : 1;
   I.poll(dt, cfg.sens * devSens);
+  const menuAtStart = UI.screen !== null;
   if (state === 'play') {
     const esc = I.take('esc');
     if (I.take('pause') || esc || (UI.screen === 'shop' && I.take('navBack'))) { if (UI.screen === 'shop') UI.toggleShop(false); else pause(); }
     else if (I.take('shop')) UI.toggleShop();
     if (I.take('ink')) toggleInk();
     if (I.take('view')) nextView(); if (I.take('echo')) S.echo();
+    if (I.take('handoff') && !menuAtStart) hand(); // #75: never let the menu’s last frame take the hero
   } else if (state === 'pause') { const esc = I.take('esc') && now - pausedAt > 500; if (I.take('pause') || esc || I.take('navBack')) resume(); }
   UI.nav(I);
   if (state === 'play') {
-    playerControl(dt);
+    playerControl(dt, !menuAtStart);
     const steps = Math.max(1, Math.ceil(dt * 45)), sd = dt / steps;
-    for (let k = 0; k < (W.dream ? speed : 1); k++) for (let s = 0; s < steps; s++) S.step(sd); // Dreamwalk can run faster than life
+    for (let k = 0; k < (W.dream && !W.hands ? speed : 1); k++) for (let s = 0; s < steps; s++) S.step(sd); // Dreamwalk can run faster than life; in the player's hands it runs at life's pace (#75)
     const cam = R.cam();
     for (let i = 0; i < W.fx.length; i++) {
       const e = W.fx[i];
@@ -216,9 +237,16 @@ function boot() {
     buy: function (i) { UI.afterBuy(S.buy(W.player, i)); },
     look: setLook, ink: toggleInk, view: nextView,
     call: function (l) { if (state === 'play') S.call(l); }, echo: function () { if (state === 'play') S.echo(); }, fast: function () { speed = speed >= 4 ? 1 : speed * 2; return speed; }, leanFold: function () { if (state === 'play') S.leanFold(); },
-    relock: function () { if (state === 'play') I.lock(); },
+    relock: function () {
+      if (state !== 'play') return;
+      if (!W.auto || W.hands) I.lock();
+      else if (W.lean) held = true; // #75: a stick or key held in the shop must be released before it takes the hero
+    },
     autoFire: autoFireOn,
-    auto: function () { S.setAuto(!W.auto); counted = false; document.body.classList.toggle('lean', !!W.lean); document.getElementById('bAuto').textContent = W.auto ? 'Take the wheel' : 'Let it play itself'; resume(); },
+    hand: hand,
+    auto: function () {
+      if (W.lean) { if (W.hands) { S.resumeAuto(); held = true; } else S.takeOver(); resume(); return; } // #75: in a Lean Back or a Dreamwalk the wheel can be given back
+      S.setAuto(!W.auto); counted = false; document.body.classList.toggle('lean', !!W.lean); document.getElementById('bAuto').textContent = W.auto ? 'Take the wheel' : 'Let it play itself'; resume(); },
     full: function () { try { const el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) { const p = el.requestFullscreen(); if (p && p.catch) p.catch(function () {}); } } catch (e) {} }
   });
   soundApply();
@@ -227,7 +255,10 @@ function boot() {
   document.querySelectorAll('.mute').forEach(function (b) { b.addEventListener('click', function (ev) { ev.stopPropagation(); toggleMute(); b.blur(); }); });
   I.init(canvas, app);
   document.addEventListener('click', function (ev) { const b = ev.target.closest ? ev.target.closest('#hud button') : null; if (b) b.blur(); });
-  I.onUnlock = function () { if (state === 'play' && UI.screen === null && !W.over && !W.auto) pause(); };
+  I.onUnlock = function () {
+      if (freed) { freed = false; if (state === 'play' && W.hands && I.device === 'kbm') I.lock(); return; } // #75: our own letting go, which can land after the hero was taken again; it is not the player's Escape
+      if (state === 'play' && UI.screen === null && !W.over && (!W.auto || W.hands)) pause();
+    };
   if (cfg.mode !== 'fallen' && cfg.mode !== 'short') cfg.mode = cfg.v17 ? 'match' : 'short'; cfg.v17 = true; // First Rain is where a new or returning player starts
   if (!window.THREE || !R.init(canvas)) { UI.error('This browser would not hand over WebGL, so the valley cannot be drawn here. Try another browser or device.'); return; }
   R.setQuality(cfg.low); R.setPet(cfg.petUnlocked && cfg.pet); if (R.setHeroes3d) R.setHeroes3d(cfg.heroes3d !== false); // 0.24 heroes3d

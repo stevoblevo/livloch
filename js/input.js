@@ -8,7 +8,11 @@
    - 0.25 air: jump is a one-shot edge (I.e.jump) as before, and also a level, I.jumpHeld (Space, pad A, or a finger on
      the touch Jump button), for Myra Belle's hover, which lasts while jump is held.
    - 0.26 guard: 'hat' (Dora's charged hat throw) is G on the keyboard, the right stick's click (R3, button 11) on a pad,
-     and a touch button (data-btn="hat") that ui.js shows only while the hat is charged. G and R3 were free. */
+     and a touch button (data-btn="hat") that ui.js shows only while the hat is charged. G and R3 were free.
+   - Play On (#75): 'handoff' is K on the keyboard and the left stick's click (L3, button 10) on a pad; both were free.
+     It takes the hero in a Lean Back or a Dreamwalk and gives it back. 'grab' is a press on the valley itself while a
+     match runs; main.js reads it as taking the hero. Nothing here knows about modes: these are only edges.
+     The pointer is asked for once at a time, and I.onUnlock is told only when a held pointer is let go. */
 (function () {
 'use strict';
 const LL = window.LL;
@@ -16,6 +20,7 @@ const I = LL.input = { mx: 0, my: 0, lookX: 0, lookY: 0, fire: false, zoom: fals
 const keys = {}; let canvas = null, app = null;
 let stickId = -1, stickOX = 0, stickOY = 0, sx = 0, sy = 0, lookId = -1, lx = 0, ly = 0, fireId = -1, mFire = false, mZoom = false, tFire = false;
 let padPrev = [], padFire = false, padZoom = false, padX = 0, padY = 0, navT = 0;
+let asked = -1e9; // #75: when the pointer was last asked for
 let jumpId = -1, padJump = false; // 0.25 air: the finger on the touch Jump button, and pad A held
 const stickEl = () => document.getElementById('stick');
 
@@ -23,16 +28,22 @@ I.take = function (n) { if (I.e[n]) { I.e[n] = false; return true; } return fals
 function setDevice(d) { if (I.device === d) return; I.device = d; document.body.classList.toggle('touch', d === 'touch'); document.body.classList.toggle('pad', d === 'pad'); if (I.onDevice) I.onDevice(d); }
 I.lock = function () {
   if (I.device !== 'kbm' || I.locked || I.lockFailed || !canvas.requestPointerLock) return;
+  const now = performance.now(); if (now - asked < 1000) return; asked = now; // #75: one request at a time. A second while the first is pending makes Chrome report an unlock nobody made
   try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(function () { I.lockFailed = true; }); } catch (e) { I.lockFailed = true; }
 };
 I.unlock = function () { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {} };
 
 I.init = function (cv, root) {
   canvas = cv; app = root;
-  const KEYMAP = { Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash', KeyQ: 'ab0', KeyE: 'ab1', KeyF: 'ab2', Digit1: 'ab0', Digit2: 'ab1', Digit3: 'ab2', KeyR: 'reload', KeyT: 'zip', KeyB: 'shop', KeyI: 'ink', KeyV: 'view', KeyC: 'echo', BracketRight: 'view', KeyP: 'pause', Escape: 'esc', Tab: 'shop', KeyG: 'hat' }; // 0.26 guard: KeyG
+  const KEYMAP = { Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash', KeyQ: 'ab0', KeyE: 'ab1', KeyF: 'ab2', Digit1: 'ab0', Digit2: 'ab1', Digit3: 'ab2', KeyR: 'reload', KeyT: 'zip', KeyB: 'shop', KeyI: 'ink', KeyV: 'view', KeyC: 'echo', BracketRight: 'view', KeyP: 'pause', Escape: 'esc', Tab: 'shop', KeyG: 'hat', KeyK: 'handoff' }; // 0.26 guard: KeyG. #75: KeyK
   window.addEventListener('keydown', function (ev) {
     // Menus include native verdict radios and editable debrief notes. Their keys belong to the control.
-    if (ev.target && (/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName) || ev.target.isContentEditable)) return;
+    const tag = ev.target && ev.target.tagName;
+    if (ev.defaultPrevented || (ev.target && (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || ev.target.isContentEditable))) return;
+    // #75: native Play/Resume activation must not also jump. An uncaptured or focused UI owns Tab.
+    const nativeActivation = /^(BUTTON|SUMMARY)$/.test(tag);
+    if ((nativeActivation && (ev.code === 'Space' || ev.code === 'Enter')) ||
+        (ev.code === 'Tab' && (!I.play || !I.locked || ev.shiftKey || nativeActivation || tag === 'A'))) return;
     setDevice('kbm');
     if (I.play) { if (ev.code === 'Tab' || ev.code === 'Space' || ev.code.indexOf('Arrow') === 0) ev.preventDefault(); }
     if (ev.repeat) return;
@@ -43,12 +54,13 @@ I.init = function (cv, root) {
   });
   window.addEventListener('keyup', function (ev) { keys[ev.code] = false; });
   window.addEventListener('blur', function () { for (const k in keys) keys[k] = false; mFire = mZoom = false; });
-  document.addEventListener('pointerlockchange', function () { I.locked = document.pointerLockElement === canvas; if (!I.locked) { mFire = mZoom = false; if (I.onUnlock) I.onUnlock(); } });
-  document.addEventListener('pointerlockerror', function () { I.lockFailed = true; });
+  document.addEventListener('pointerlockchange', function () { const was = I.locked; I.locked = document.pointerLockElement === canvas; asked = -1e9; if (!I.locked) { mFire = mZoom = false; if (was && I.onUnlock) I.onUnlock(); } }); // #75: only a pointer that was held can be let go
+  document.addEventListener('pointerlockerror', function () { I.lockFailed = true; asked = -1e9; });
   canvas.addEventListener('mousedown', function (ev) {
     if (I.device === 'touch') return;
     setDevice('kbm');
     if (!I.play) return;
+    if (ev.button === 0) I.e.grab = true; // #75
     if (!I.locked && !I.lockFailed) { I.lock(); return; }
     if (ev.button === 0) mFire = true; else if (ev.button === 2) mZoom = true;
   });
@@ -118,7 +130,7 @@ I.poll = function (dt, sens) {
     const dz = v => Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84;
     const ax = dz(gp.axes[0] || 0), ay = dz(gp.axes[1] || 0), rx = dz(gp.axes[2] || 0), ry = dz(gp.axes[3] || 0);
     let any = Math.abs(ax) + Math.abs(ay) + Math.abs(rx) + Math.abs(ry) > 0.2;
-    const MAP = { 0: 'jump', 1: 'dash', 2: 'reload', 3: 'ab2', 4: 'ab0', 5: 'ab1', 8: 'shop', 9: 'pause', 11: 'hat', 12: 'zip', 14: 'echo', 15: 'view' }; // 0.26 guard: 11 (R3)
+    const MAP = { 0: 'jump', 1: 'dash', 2: 'reload', 3: 'ab2', 4: 'ab0', 5: 'ab1', 8: 'shop', 9: 'pause', 10: 'handoff', 11: 'hat', 12: 'zip', 14: 'echo', 15: 'view' }; // 0.26 guard: 11 (R3). #75: 10 (L3)
     for (let i = 0; i < 16; i++) {
       const d = padBtn(gp, i); if (d) any = true;
       if (d && !padPrev[i]) {

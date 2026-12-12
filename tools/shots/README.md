@@ -10,6 +10,7 @@ They are working tools, not polished ones. Each starts a small file server on po
 | `modes.js` | Ever Fallen with Lean Back on a phone, start to fall, then the Cabinet, Snuff and the gallery |
 | `paper.js` | A paper hero from six angles (`HERO=0` Dora, `HERO=1` Anna) |
 | `dreamlook.js` | Dreamwalk shows the director's view; the saved look returns after (issue #7) |
+| `playon.js` | Issue #75: taking the hero in a Lean Back or a Dreamwalk and giving it back, with keys and mouse, touch events, and a made-up pad; prints PASS or FAIL per check, writes `docs/evidence/playon-*`. Takes `PLAYWRIGHT` and `THREE_LOCAL` like `tools/smoke.js` |
 | `walk.js` | Four moments of a painted hero's stride from behind, the side and the front |
 | `house.js` | A frame facing the Reign's painted houses |
 | `short.js` | A First Rain played to its end, with the mood answered, and the star count |

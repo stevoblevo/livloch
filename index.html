@@ -176,6 +176,17 @@ body.touch #stam { position: absolute; left: 50%; transform: translateX(-50%); t
 body.touch #prompt { display: none; }
 body.touch #feed { top: calc(var(--st) + 84px); }
 body.touch #autoTag { bottom: auto; top: calc(var(--st) + 76px); }
+/* #75 Play On. Sitting back, the mode is named on the first line of the chair's own row (#leanTag) and Play is its last
+   button. In the player's hands, #hand names the waiting mode and holds the way back; it sits under the moons, steps
+   down while a banner is up, and on small screens goes faint under a banner instead (still pressable). */
+#hand { position: absolute; left: 50%; top: calc(var(--st) + 72px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; z-index: 6; white-space: nowrap; font-family: var(--f-sc); letter-spacing: 0.12em; font-size: 13px; padding: 3px 4px 3px 14px; border: 1px solid var(--line); color: var(--paper); border-radius: 999px; background: rgba(var(--wash), 0.6); transition: transform 0.3s, opacity 0.3s; }
+#hand[hidden] { display: none; }
+#hand .btn { border-radius: 999px; min-height: 32px; letter-spacing: 0.06em; border-color: var(--gold); color: var(--gold); }
+body.banner-on #hand { transform: translate(-50%, 92px); }
+body.touch #hand { top: calc(var(--st) + 104px); }
+body.touch #hand .btn { min-height: 44px; }
+#leanTag { flex-basis: 100%; text-align: center; font-family: var(--f-sc); letter-spacing: 0.14em; font-size: 13px; color: var(--gold); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
+#lean #lPlay { border-color: var(--gold); }
 body:not(.touch) #tZip { display: none; }
 
 /* ---------- screens ---------- */
@@ -284,7 +295,7 @@ body.touch #quest { top: calc(var(--st) + 156px); } @media (max-width: 760px) { 
 #lean .btn:disabled { opacity: 0.35; }
 body.lean #lean { display: flex; }
 body.lean #autoTag, body.lean #touch, body.lean #cross, body.lean #abil, body.lean #stam, body.lean #prompt, body.lean #coach { display: none !important; }
-body.lean #bottom { bottom: calc(var(--sb, 0px) + 76px); }
+body.lean #bottom { bottom: calc(var(--sb, 0px) + 100px); } /* #75: room for the mode's name over the chair's row */
 body[data-look="glow"] { --night: #0b060c; --night-2: #1a0e1d; --paper: #f3e6da; --paper-dim: rgba(243, 230, 218, 0.72); --ember: #ff4faa; --ember-deep: #a01f66; --mint: #62e6ff; --gold: #ffd64a; --wash: 11, 6, 12; --ink: 243, 230, 218;
   --f-display: "Newsreader", "Iowan Old Style", Georgia, serif; --f-sc: "DM Mono", ui-monospace, Menlo, monospace; --f-body: "Newsreader", Georgia, serif; }
 body[data-look="glow"] #title h1 { font-weight: 300; font-style: normal; letter-spacing: 0.14em; text-transform: uppercase; font-size: clamp(40px, 8.4vw, 88px); text-shadow: -2px 0 #ff4faa, 2px 0 #62e6ff; }
@@ -307,6 +318,8 @@ body[data-look="glow"] #app::after { content: ""; position: absolute; inset: 0; 
   body.touch #hpWrap { top: calc(var(--st) + 102px); width: min(230px, 46%); }
   body.touch #stam { top: calc(var(--st) + 123px); }
   body.touch #feed, body.touch #autoTag { top: calc(var(--st) + 138px); }
+  body.touch #hand { top: calc(var(--st) + 246px); } /* under the map, the bars and the next thing to do, which can run to two lines */ #hand { font-size: 12px; letter-spacing: 0.08em; gap: 6px; padding-left: 10px; }
+  body.banner-on #hand { transform: translateX(-50%); opacity: 0.3; }
   #banner { top: 24%; }
   .panel { padding: 16px 14px; }
 }
@@ -344,9 +357,11 @@ body[data-look="glow"] #app::after { content: ""; position: absolute; inset: 0; 
     <div id="dreamCard" hidden><small></small><b></b><p></p></div>
     <div id="viewTag" aria-hidden="true"></div><!-- 0.28 face: the view's name, bottom right, as on the plates -->
     <div id="autoTag" hidden>Auto · the valley plays itself</div>
+    <div id="hand" role="group" aria-label="Who plays the hero" hidden><span id="handTag" role="status" aria-live="polite"></span><button class="btn small" id="bHand" type="button"></button></div><!-- #75 Play On: shown while the player holds the hero in a Lean Back or a Dreamwalk; the button gives it back -->
     <div id="lean" role="group" aria-label="Lean Back controls">
+      <span id="leanTag" role="status" aria-live="polite"></span><!-- #75 -->
       <button class="btn" id="lCall0" aria-pressed="false">West</button><button class="btn" id="lCall1" aria-pressed="false">Middle</button><button class="btn" id="lCall2" aria-pressed="false">East</button>
-      <button class="btn" id="lFold" disabled>Fold</button><button class="btn" id="lEcho">Echo</button><button class="btn" id="lView">View</button><button class="btn" id="lFast" hidden>1×</button>
+      <button class="btn" id="lFold" disabled>Fold</button><button class="btn" id="lEcho">Echo</button><button class="btn" id="lView">View</button><button class="btn" id="lFast" hidden>1×</button><button class="btn" id="lPlay" title="Play it yourself. The mode waits, and carries on when you give the hero back">Play</button><!-- #75 -->
     </div>
     <div id="touch">
       <div id="stick"><i></i></div>
@@ -410,6 +425,7 @@ body[data-look="glow"] #app::after { content: ""; position: absolute; inset: 0; 
         <p><b>Ever Fallen.</b> The valley after the Hush has won. Nothing of theirs can be hurt. Your houses are dark. Every small one you put down gives a light back for a while. You will fall; the clock says when.</p>
         <p><b>Lean back.</b> Your hero plays itself. You keep three things: the view, which thread to stand on, and the fold. One thumb is enough.</p>
         <p><b>Echo.</b> The valley keeps your last few seconds. Ask for them back and you fight beside yourself for a moment.</p>
+        <p><b>Play on.</b> In Lean back or a Dreamwalk the hero is yours whenever you reach for it: move, jump, fire or press on the valley. <b>K</b>, the left stick's click, or the button by the mode's name gives it back, and it carries on from where you stand.</p>
         <p><b>Dreamwalk.</b> Sit back and be shown: the valley plays itself and names each hidden thing as it happens. At the end it asks what you would keep.</p>
         <p><b>Fruit.</b> Things grow off the threads: lemons, rose hips, Verde Limón. Some are worth the walk. One is big.</p>
         <p><b>Paper.</b> The valley is paper. Paper folds. Its people are painted now, and so are its houses.</p>

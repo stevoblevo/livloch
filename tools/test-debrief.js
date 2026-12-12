@@ -176,5 +176,34 @@ test('text fields retain arrow keys while game keyboard controls still register'
   assert.strictEqual(LL.input.take('ab0'), true, 'game ability input stopped working');
 });
 
+test('Play On keeps native button activation and unlocked Tab out of gameplay', () => {
+  const listeners = {};
+  env.addEventListener = (name, fn) => { listeners[name] = fn; };
+  env.document = { addEventListener() {}, body: { classList: { toggle() {} } } };
+  load('js/input.js');
+  const I = LL.input, target = { addEventListener() {} };
+  I.init(target, target); I.play = true;
+  function key(code, tagName, shiftKey = false) {
+    let prevented = false;
+    listeners.keydown({ code, target: { tagName }, shiftKey, preventDefault() { prevented = true; } });
+    return prevented;
+  }
+  for (const tag of ['BUTTON', 'SUMMARY']) {
+    for (const code of ['Space', 'Enter', 'Tab']) assert.strictEqual(key(code, tag), false);
+    assert.strictEqual(I.take('jump'), false);
+    assert.strictEqual(I.take('shop'), false);
+  }
+  assert.strictEqual(key('Tab', 'BODY'), false, 'watch mode can tab into Play');
+  I.locked = true;
+  assert.strictEqual(key('Tab', 'BUTTON'), false, 'focused Resume keeps Tab, even during pointer lock');
+  assert.strictEqual(key('Tab', 'CANVAS', true), false, 'Shift+Tab can reach the previous control');
+  assert.strictEqual(key('Tab', 'CANVAS'), true, 'captured gameplay keeps the existing Shop shortcut');
+  assert.strictEqual(I.take('shop'), true);
+  assert.strictEqual(key('Space', 'CANVAS'), true);
+  assert.strictEqual(I.take('jump'), true, 'gameplay still jumps');
+  key('KeyB', 'CANVAS'); assert.strictEqual(I.take('shop'), true, 'B still opens Shop');
+  key('KeyK', 'CANVAS'); assert.strictEqual(I.take('handoff'), true, 'K still hands off');
+});
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 if (failed) process.exitCode = 1;

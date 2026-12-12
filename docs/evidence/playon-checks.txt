@@ -1,0 +1,107 @@
+Play On (#75) browser checks · 2026-12-11 · 158.0.8127.107, headless, software renderer
+Not human play, not a phone, not a controller. See the header of tools/shots/playon.js.
+
+== Lean Back, 1280x720, keyboard and mouse
+PASS  starts sitting back, mode named, chair controls shown
+        {"t":0.62,"hands":false,"useAI":true,"lean":true,"dream":false,"tag":"Lean back · it plays itself","btn":"Play · K","body":"lean banner-on","locked":false}
+PASS  the chair's own keys still belong to the chair: Q calls a thread, V changes the view, neither takes the hero
+        {"lane":0,"lens":"snow -> ink","hands":false}
+PASS  W takes the hero at once; same world, no reload
+        {"changed":[],"now":{"t":2.22,"hands":true,"useAI":false,"lean":true,"dream":false,"tag":"Your hands · Lean back waits","btn":"Resume Lean back · K","body":"banner-on hands","locked":true}}
+PASS  the player's HUD comes back and the mode is still named, with its way home
+        {"tag":"Your hands · Lean back waits","btn":"Resume Lean back · K","body":"banner-on hands","cross":true,"abil":true,"leanRow":false}
+PASS  the key that took the hero also moved it (used once, not dropped)
+        {"from":[-2.2,-118],"to":[-3.5,-117]}
+        pointer lock after the keyboard take: true (headless Chrome; a real browser may ask or refuse)
+PASS  nothing fights for the hero: with no keys down it stands where the player left it
+        {"moved":0}
+PASS  K gives it back; view, hero, thread, fold, clock, progress and music carry on
+        {"changed":[],"t":"3.22 -> 3.82","cue":"valley","now":{"t":3.82,"hands":false,"useAI":true,"lean":true,"dream":false,"tag":"Lean back · it plays itself","btn":"Play · K","body":"banner-on lean","locked":false}}
+PASS  Space (jump) takes it too
+        {"t":4.32,"hands":true,"useAI":false,"lean":true,"dream":false,"tag":"Your hands · Lean back waits","btn":"Resume Lean back · K","body":"banner-on hands","locked":true}
+PASS  K with A still held gives it back and it stays given; letting go and pressing A again takes it
+        {"stayedGiven":true,"retaken":true,"paused":false}
+PASS  take and give in quick succession never ends in a pause nobody asked for
+        {"hands":true,"paused":false,"locked":true}
+PASS  a click on the valley takes it
+        {"t":8.02,"hands":true,"useAI":false,"lean":true,"dream":false,"tag":"Your hands · Lean back waits","btn":"Resume Lean back · K","body":"hands","locked":true}
+PASS  P pauses; while paused the clock stands and W and K change nothing
+        {"t":"8.12 -> 8.12","hands":true,"locked":false}
+PASS  the pause menu offers the way back and it works with the mouse alone; the pointer is left free for the chair
+        {"label":"Resume Lean back","locked":false,"t":"8.12 -> 8.33"}
+PASS  and the same button takes the hero from a pause, keeping the mode
+        {"label":"Play it yourself","now":{"t":8.65,"hands":true,"useAI":false,"lean":true,"dream":false,"tag":"Your hands · Lean back waits","btn":"Resume Lean back · K","body":"hands","locked":true}}
+PASS  Escape, with the hero in hand, frees the mouse and pauses, as in a played match
+        {"paused":true,"locked":false}
+PASS  Play, the last button of the chair's row, takes the hero with a real click at its place
+        {"box":[808,644,85,52],"btn":"Resume Lean back · K"}
+PASS  Play is a real button: focus and Enter take the hero
+        {"t":11.85,"hands":true,"useAI":false,"lean":true,"dream":false,"tag":"Your hands · Lean back waits","btn":"Resume Lean back · K","body":"hands","locked":true}
+PASS  both names of the mode are polite live regions, and Resume is a button that names its key
+        {"group":"group \"Who plays the hero\"","status":"status polite / status polite","button":"BUTTON \"Resume Lean back · K\" keyshortcuts=K"}
+        with the mouse captured for looking, Resume cannot be clicked on a desktop; K and the pause menu are its ways (checked above). Its tap is checked under touch.
+PASS  the model's old "end the mode" call still ends it outright
+        {"t":12.95,"hands":false,"useAI":false,"lean":false,"dream":false,"tag":"","btn":"Play · K","body":"","locked":true}
+PASS  no page errors (desk, Lean Back)
+
+== Dreamwalk, 1280x720
+PASS  starts as a Dreamwalk, named, running faster than life
+        {"tag":"Dreamwalk · it plays itself","fast":"4×","pace":4}
+PASS  D takes the hero in a Dreamwalk; same world, still a Dreamwalk
+        {"tag":"Your hands · Dreamwalk waits","btn":"Resume Dreamwalk · K"}
+PASS  in the player's hands it runs at life's pace
+        {"pace":1,"was":4}
+PASS  the player's view stays the player's for as long as they hold the hero
+        {"lens":"ink","after6s":"ink"}
+PASS  K resumes the Dreamwalk from here: same world, the view it found is its home, its speed comes back
+        {"home":"ink","fast":"4×","pace":4,"tag":"Dreamwalk · it plays itself"}
+PASS  no page errors (desk, Dreamwalk)
+
+== Pad code path, with a made-up pad (navigator.getGamepads replaced; no controller hardware)
+PASS  LB still calls a thread from the chair and does not take the hero
+        {"lane":0,"body":"lean banner-on pad"}
+PASS  pushing the left stick takes the hero; the button names L3
+        {"btn":"Resume Lean back · L3","tag":"Your hands · Lean back waits"}
+PASS  L3 gives it back
+        {"changed":[],"btn":"Play · L3"}
+PASS  L3 takes it as well
+        {"t":2.12,"hands":true,"useAI":false,"lean":true,"dream":false,"tag":"Your hands · Lean back waits","btn":"Resume Lean back · L3","body":"banner-on pad hands","locked":false}
+PASS  Start pauses and resumes with the hero still the player's
+        {"paused":true,"after":{"t":2.42,"hands":true,"useAI":false,"lean":true,"dream":false,"tag":"Your hands · Lean back waits","btn":"Resume Lean back · L3","body":"banner-on pad hands","locked":false}}
+PASS  no page errors (pad path)
+
+== Touch events, 390x844 (a desktop Chrome with touch enabled; not a phone)
+PASS  a tap on a chair button still calls a thread and does not take the hero
+        {"lane":2,"body":"lean banner-on touch"}
+PASS  a plain tap on the valley does not take the hero by accident
+        {"t":3.02,"hands":false,"useAI":true,"lean":true,"dream":false,"tag":"Lean back · it plays itself","btn":"Play","body":"lean banner-on touch","locked":false}
+PASS  sitting back, the mode is named over the chair's row, Play is thumb-sized, and the row is wholly on screen
+        {"play":[58,52],"row":{"left":8,"right":382,"top":684,"bottom":820,"tagH":16},"tag":"Lean back · it plays itself"}
+PASS  dragging the left thumb takes the hero and moves it; the touch buttons appear
+        {"moved":35.85,"tag":"Your hands","btn":"Resume Lean back"}
+PASS  with the touch HUD up, the waiting mode and its Resume button (thumb-sized) are clear of the play buttons and the top of the HUD
+        {"overlaps":[],"button":[117,44]}
+PASS  a tap on Resume gives it back; same world, chair controls return
+        {"changed":[],"tag":"Lean back · it plays itself"}
+PASS  a tap on Play takes it without moving
+        {"btn":"Resume Lean back"}
+PASS  no page errors (phone-portrait)
+
+== Touch events, 844x390 (a desktop Chrome with touch enabled; not a phone)
+PASS  a tap on a chair button still calls a thread and does not take the hero
+        {"lane":2,"body":"lean banner-on touch"}
+PASS  a plain tap on the valley does not take the hero by accident
+        {"t":2.92,"hands":false,"useAI":true,"lean":true,"dream":false,"tag":"Lean back · it plays itself","btn":"Play","body":"lean banner-on touch","locked":false}
+PASS  sitting back, the mode is named over the chair's row, Play is thumb-sized, and the row is wholly on screen
+        {"play":[58,52],"row":{"left":142,"right":702,"top":290,"bottom":366,"tagH":16},"tag":"Lean back · it plays itself"}
+PASS  dragging the left thumb takes the hero and moves it; the touch buttons appear
+        {"moved":56.58,"tag":"Your hands","btn":"Resume Lean back"}
+PASS  with the touch HUD up, the waiting mode and its Resume button (thumb-sized) are clear of the play buttons and the top of the HUD
+        {"overlaps":[],"button":[115,44]}
+PASS  a tap on Resume gives it back; same world, chair controls return
+        {"changed":[],"tag":"Lean back · it plays itself"}
+PASS  a tap on Play takes it without moving
+        {"btn":"Resume Lean back"}
+PASS  no page errors (phone-landscape)
+
+48 passed, 0 failed

@@ -29,7 +29,7 @@ What is forbidden is the other direction: `sim.js` or `core.js` reading the rend
 History: 0.7 went further and banned views from affecting play at all, following a handoff note. The owner's concept plates call the views "Playable Reality Views", so 0.9 reversed that, keeping the architecture and dropping the ban.
 
 ## Modes
-`S.newWorld({ mode: 'fallen' })` is Ever Fallen; `{ mode: 'short' }` is First Rain; `{ lean: true }` is the Lean Back modifier; `{ dream: true }` is Dreamwalk. All are model state, tested in `tools/test.js`. `node tools/fallen.js` measures how long bots hold in Ever Fallen.
+`S.newWorld({ mode: 'fallen' })` is Ever Fallen; `{ mode: 'short' }` is First Rain; `{ lean: true }` is the Lean Back modifier; `{ dream: true }` is Dreamwalk. In either of the last two the player can take the hero and give it back without ending the mode (`W.hands`, `S.takeOver()`, `S.resumeAuto()`; issue #75). All are model state, tested in `tools/test.js`. `node tools/fallen.js` measures how long bots hold in Ever Fallen.
 
 ## Where the project is going
 `docs/ROADMAP.md` has the phases and their gates. `docs/PLAN.md` has the history and the how. `docs/DORA.md` has the loose threads. `CHANGELOG.md` has every version.
@@ -41,7 +41,7 @@ Every script, source picture and decision lives in this repository, not in a tem
 | Command | What it tells you |
 |---|---|
 | `for f in js/*.js tools/*.js; do node --check $f; done` | syntax only |
-| `node tools/test.js` | rule regressions and the motion rig: no Hush heroes, Last Breath once per life, Mercy threshold, theft refund, guardian blackout timing, hollow respawn, red-rain cycle, fruit, view-bound fruit, moods, Ever Fallen, Lean Back, Echo, Dreamwalk, goals, First Rain, the fox unlock, the wardrobe's unlock rules and old saves, model independent of the renderer |
+| `node tools/test.js` | rule regressions and the motion rig: no Hush heroes, Last Breath once per life, Mercy threshold, theft refund, guardian blackout timing, hollow respawn, red-rain cycle, fruit, view-bound fruit, moods, Ever Fallen, Lean Back, Play On (taking the hero and giving it back), Echo, Dreamwalk, goals, First Rain, the fox unlock, the wardrobe's unlock rules and old saves, model independent of the renderer |
 | `node tools/soak.js [n] [first seed]` | bot-only win rates per difficulty, one reproducible line per seed (length, result, structures standing, a fingerprint of the event stream) |
 | `node tools/tune.js [seeds] [first seed]` | the balance table: a scripted player (not a bot, not a person) that follows any of the five lessons, per difficulty, long match and First Rain: win rate, length, how it was lost, stars. `--set 1.wave=5` tries a number from the difficulty table `C.DIFF` (`js/core.js`) without editing it. Outcomes swing a lot from seed to seed: read 24 or more seeds a row |
 | `node tools/timeline.js [difficulty] [seed]` | one bot match as a timeline |

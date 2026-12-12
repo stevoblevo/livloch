@@ -51,7 +51,7 @@ Keyboard and mouse, touch, or a controller. Start with **First rain**: six minut
 | First rain | Six minutes: five to get ready, one of red rain, then five stars are counted. Where everyone should start |
 | The livelock | The long match, until a patron falls |
 | Ever Fallen | The valley after the Hush has won. Nothing of theirs can be hurt and your houses are dark; every small one you put down gives a light back for a while. You will fall; the clock says when |
-| Lean back | Your hero plays itself. You keep the view, which thread to stand on, and the fold. One thumb is enough |
+| Lean back | Your hero plays itself. You keep the view, which thread to stand on, and the fold. One thumb is enough. Reach for the hero (move, jump, fire, press on the valley, or Play) and it is yours; **K**, the left stick's click or Resume gives it back, and the match carries on from where you stand. The same in a Dreamwalk |
 | Dreamwalk | The valley plays itself and names each hidden system as it happens, then asks what you would keep, change or cut |
 
 **And** a goal always on screen (one small thing to do next, with pay), a guardian fox you earn by rescuing a stolen light, the **Cabinet** of easter eggs opened by feats (the concept plates, two concept videos, a one-thumb mini game called Snuff, and doors to other [Saelion](https://saelion.co) worlds), and a recorded score that follows the match (calm in the valley, battle when the fight is hot, its own cue in the red rain) under sound effects synthesised as you play. One button, or M, mutes everything.
