@@ -81,7 +81,7 @@ function wantsHands() {
 }
 function takeHands() { if (!S.takeOver()) return false; held = false; if (I.device === 'kbm') I.lock(); return true; }
 function giveHands() { if (!S.resumeAuto()) return false; held = true; if (I.locked) freed = true; I.unlock(); return true; }
-function hand() { if (state !== 'play' || !W || !W.lean || W.over) return; if (W.hands) giveHands(); else takeHands(); }
+function hand() { if (state !== 'play' || !W || !W.lean || W.over || UI.screen !== null) return; if (W.hands) giveHands(); else takeHands(); }
 
 function playerControl(dt) {
   const p = W.player, c = p.ctl, menu = UI.screen !== null;
@@ -178,12 +178,13 @@ function frame(now) {
   const devSens = I.device === 'touch' && R.portrait ? 1.15 : 1;
   I.poll(dt, cfg.sens * devSens);
   if (state === 'play') {
+    const menuAtStart = UI.screen !== null;
     const esc = I.take('esc');
     if (I.take('pause') || esc || (UI.screen === 'shop' && I.take('navBack'))) { if (UI.screen === 'shop') UI.toggleShop(false); else pause(); }
     else if (I.take('shop')) UI.toggleShop();
     if (I.take('ink')) toggleInk();
     if (I.take('view')) nextView(); if (I.take('echo')) S.echo();
-    if (I.take('handoff')) hand(); // #75
+    if (I.take('handoff') && !menuAtStart) hand(); // #75: never let the menu’s last frame take the hero
   } else if (state === 'pause') { const esc = I.take('esc') && now - pausedAt > 500; if (I.take('pause') || esc || I.take('navBack')) resume(); }
   UI.nav(I);
   if (state === 'play') {
@@ -236,7 +237,7 @@ function boot() {
     buy: function (i) { UI.afterBuy(S.buy(W.player, i)); },
     look: setLook, ink: toggleInk, view: nextView,
     call: function (l) { if (state === 'play') S.call(l); }, echo: function () { if (state === 'play') S.echo(); }, fast: function () { speed = speed >= 4 ? 1 : speed * 2; return speed; }, leanFold: function () { if (state === 'play') S.leanFold(); },
-    relock: function () { if (state === 'play') I.lock(); },
+    relock: function () { if (state === 'play' && (!W.auto || W.hands)) I.lock(); },
     autoFire: autoFireOn,
     hand: hand,
     auto: function () {

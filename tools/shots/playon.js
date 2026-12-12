@@ -68,16 +68,43 @@ const shot = function (pg, name) { return pg.screenshot({ path: path.join(out, '
   check('starts sitting back, mode named, chair controls shown', s0.lean && !s0.hands && s0.useAI && s0.named && !s0.handShown && s0.leanRow && !s0.cross && /Lean back/.test(s0.tag) && /Play/.test(s0.btn), brief(s0));
   await shot(pg, 'desk-1-sitting');
 
+  await pg.keyboard.press('KeyB');
+  const shop = await until(pg, function () { return LL.ui.screen === 'shop'; });
+  await pg.keyboard.press('KeyK');
+  await pg.waitForTimeout(300);
+  let shopState = await read(pg);
+  check('K in the shop does not take the hero behind the menu', shop && !shopState.hands && shopState.useAI && shopState.id === s0.id, brief(shopState));
+  await pg.keyboard.press('Escape');
+  const closed = await until(pg, function () { return LL.ui.screen === null; });
+  await pg.waitForTimeout(350);
+  shopState = await read(pg);
+  check('closing the shop while watching leaves the pointer free', closed && !shopState.hands && !shopState.locked && !shopState.pauseShown, brief(shopState));
+
+
   await pg.keyboard.press('KeyQ'); await pg.waitForTimeout(400); await pg.keyboard.press('KeyV'); await pg.waitForTimeout(900);
   let s = await read(pg);
   check('the chair\'s own keys still belong to the chair: Q calls a thread, V changes the view, neither takes the hero', !s.hands && s.lane === 0 && s.lens !== s0.lens, { lane: s.lane, lens: s0.lens + ' -> ' + s.lens, hands: s.hands });
   const sit = s;
 
-  await pg.keyboard.down('KeyW'); const took = await until(pg, function () { return LL.sim.W.hands; }); await pg.waitForTimeout(900); await pg.keyboard.up('KeyW');
+  await pg.evaluate(function () { // Observe the first sim step after takeover, independent of software-renderer speed.
+    window.__firstPlayOnStep = null;
+    const S = LL.sim, step = S.step;
+    S.step = function (dt) {
+      if (S.W.hands) {
+        const c = S.W.player.ctl;
+        window.__firstPlayOnStep = Math.hypot(c.mx, c.mz);
+        S.step = step;
+      }
+      return step(dt);
+    };
+  });
+  await pg.keyboard.down('KeyW'); const took = await until(pg, function () { return LL.sim.W.hands; });
+  const firstMotion = await pg.evaluate(function () { return window.__firstPlayOnStep; });
+  await pg.keyboard.up('KeyW');
   s = await read(pg);
   check('W takes the hero at once; same world, no reload', took && s.hands && !s.useAI && kept(sit, s).length === 0 && s.t >= sit.t, { changed: kept(sit, s), now: brief(s) });
   check('the player\'s HUD comes back and the mode is still named, with its way home', s.cross && s.abil && !s.leanRow && s.handShown && s.named && /waits/.test(s.tag) && /Resume Lean back/.test(s.btn), { tag: s.tag, btn: s.btn, body: s.body, cross: s.cross, abil: s.abil, leanRow: s.leanRow });
-  check('the key that took the hero also moved it (used once, not dropped)', Math.hypot(s.x - sit.x, s.z - sit.z) > 0.5, { from: [sit.x, sit.z], to: [s.x, s.z] });
+  check('the first simulation step after takeover receives the held direction', firstMotion > 0.9, { firstMotion: firstMotion });
   say('        pointer lock after the keyboard take: ' + s.locked + ' (headless Chrome; a real browser may ask or refuse)');
   await shot(pg, 'desk-2-hands');
   const held = s; await pg.waitForTimeout(1500); s = await read(pg);
@@ -205,6 +232,21 @@ const shot = function (pg, name) { return pg.screenshot({ path: path.join(out, '
     c = await mid('#lPlay'); await tap(c.x, c.y); s = await read(pg);
     check('a tap on Play takes it without moving', s.hands, { btn: s.btn });
     check('no page errors (' + v.name + ')', o.errs.length === 0, o.errs.length ? o.errs : undefined);
+    await o.ctx.close();
+  }
+
+  say('\n== First Rain and Ever Fallen keep their mode through a handoff');
+  for (const q of [{ mode: 'short', dream: false }, { mode: 'fallen', dream: true }]) {
+    o = await open(b, { viewport: { width: 1120, height: 720 }, reducedMotion: 'reduce' }, { ...q, lean: true, hero: 0, low: true });
+    pg = o.pg;
+    const before = await read(pg);
+    await pg.keyboard.press('KeyK');
+    const tookMode = await until(pg, function () { return LL.sim.W.hands; });
+    const during = await read(pg);
+    await pg.keyboard.press('KeyK');
+    const gaveMode = await until(pg, function () { return !LL.sim.W.hands; });
+    const after = await read(pg);
+    check(q.mode + ' keeps mode and world in Lighter graphics with reduced motion', tookMode && gaveMode && during.handShown && after.leanRow && before.id === during.id && during.id === after.id && before.mode === q.mode && during.mode === q.mode && after.mode === q.mode && during.dream === q.dream && after.dream === q.dream && after.useAI && after.t >= during.t && during.t >= before.t && o.errs.length === 0, { before: brief(before), during: brief(during), after: brief(after), errors: o.errs });
     await o.ctx.close();
   }
 
