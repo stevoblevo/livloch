@@ -83,10 +83,10 @@ function takeHands() { if (!S.takeOver()) return false; held = false; if (I.devi
 function giveHands() { if (!S.resumeAuto()) return false; held = true; if (I.locked) freed = true; I.unlock(); return true; }
 function hand() { if (state !== 'play' || !W || !W.lean || W.over || UI.screen !== null) return; if (W.hands) giveHands(); else takeHands(); }
 
-function playerControl(dt) {
+function playerControl(dt, allowTake) {
   const p = W.player, c = p.ctl, menu = UI.screen !== null;
   info.hot = info.orb = false; info.canZip = false; info.canFold = false;
-  if (p.useAI && wantsHands()) takeHands(); // #75: falls through, so the key that took the hero also moves it
+  if (p.useAI && allowTake && wantsHands()) takeHands(); // #75: falls through, so the key that took the hero also moves it
   if (p.useAI) {
     if (W.lean) { for (let i = 0; i < 3; i++) if (I.take('ab' + i)) S.call(i); if (I.take('zip')) S.leanFold(); if (I.take('echo')) S.echo(); } // Lean Back: Q E F call a thread, T folds
     view.yaw += U.angDiff(p.yaw, view.yaw) * Math.min(1, dt * 3); view.pitch += (p.pitch * 0.6 - 0.1 - view.pitch) * Math.min(1, dt * 3);
@@ -177,8 +177,8 @@ function frame(now) {
   if (state === 'play' && raw > 0 && raw < 1000) { perf[perfI++ % 900] = raw; } // the last 900 frames, for the report
   const devSens = I.device === 'touch' && R.portrait ? 1.15 : 1;
   I.poll(dt, cfg.sens * devSens);
+  const menuAtStart = UI.screen !== null;
   if (state === 'play') {
-    const menuAtStart = UI.screen !== null;
     const esc = I.take('esc');
     if (I.take('pause') || esc || (UI.screen === 'shop' && I.take('navBack'))) { if (UI.screen === 'shop') UI.toggleShop(false); else pause(); }
     else if (I.take('shop')) UI.toggleShop();
@@ -188,7 +188,7 @@ function frame(now) {
   } else if (state === 'pause') { const esc = I.take('esc') && now - pausedAt > 500; if (I.take('pause') || esc || I.take('navBack')) resume(); }
   UI.nav(I);
   if (state === 'play') {
-    playerControl(dt);
+    playerControl(dt, !menuAtStart);
     const steps = Math.max(1, Math.ceil(dt * 45)), sd = dt / steps;
     for (let k = 0; k < (W.dream && !W.hands ? speed : 1); k++) for (let s = 0; s < steps; s++) S.step(sd); // Dreamwalk can run faster than life; in the player's hands it runs at life's pace (#75)
     const cam = R.cam();
@@ -237,7 +237,11 @@ function boot() {
     buy: function (i) { UI.afterBuy(S.buy(W.player, i)); },
     look: setLook, ink: toggleInk, view: nextView,
     call: function (l) { if (state === 'play') S.call(l); }, echo: function () { if (state === 'play') S.echo(); }, fast: function () { speed = speed >= 4 ? 1 : speed * 2; return speed; }, leanFold: function () { if (state === 'play') S.leanFold(); },
-    relock: function () { if (state === 'play' && (!W.auto || W.hands)) I.lock(); },
+    relock: function () {
+      if (state !== 'play') return;
+      if (!W.auto || W.hands) I.lock();
+      else if (W.lean) held = true; // #75: a stick or key held in the shop must be released before it takes the hero
+    },
     autoFire: autoFireOn,
     hand: hand,
     auto: function () {

@@ -74,11 +74,13 @@ const shot = function (pg, name) { return pg.screenshot({ path: path.join(out, '
   await pg.waitForTimeout(300);
   let shopState = await read(pg);
   check('K in the shop does not take the hero behind the menu', shop && !shopState.hands && shopState.useAI && shopState.id === s0.id, brief(shopState));
+  await pg.keyboard.down('KeyW');
   await pg.keyboard.press('Escape');
   const closed = await until(pg, function () { return LL.ui.screen === null; });
-  await pg.waitForTimeout(350);
+  await pg.evaluate(function () { return new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); }); });
   shopState = await read(pg);
-  check('closing the shop while watching leaves the pointer free', closed && !shopState.hands && !shopState.locked && !shopState.pauseShown, brief(shopState));
+  await pg.keyboard.up('KeyW');
+  check('closing the shop while watching leaves the pointer free; held movement does not take the hero', closed && !shopState.hands && !shopState.locked && !shopState.pauseShown, brief(shopState));
 
 
   await pg.keyboard.press('KeyQ'); await pg.waitForTimeout(400); await pg.keyboard.press('KeyV'); await pg.waitForTimeout(900);
