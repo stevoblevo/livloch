@@ -926,6 +926,16 @@ test('0.29 play: an arrival needs a landing among the Hush', () => {
   const W = world({ auto: false }), h = W.player; run(W, 5, keepAlive); const u = hushSmall(W, 1, 80 + C.ARRIVE.r + 6); LL.lanePoint(1, 80, PP); h.x = PP.x; h.z = PP.z; h.zip = { lane: 1, dir: 1, s: 80, s0: 20 }; const hp0 = u.hp; h.ctl.zip = true; S._t.heroStep(h, 1 / 30);
   assert.ok(!W.fx.some(e => e.k === 'arrive') && u.hp === hp0 && !h.zip, 'let go short of them, with none in reach of the landing, the ride ends quietly: the one ahead on the thread is not struck');
 });
+test('first screen: Walk in comes before the heroes and the folds, and every choice is still in the page', () => {
+  const page = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), body = page.slice(page.indexOf('<section id="title"')), at = id => body.indexOf('id="' + id + '"');
+  for (const id of ['bPlay', 'bWatch', 'goLine', 'heroes', 'heroCard', 'fold', 'foldLine', 'foldHow', 'how', 'bFull', 'bCab', 'bWard', 'cLean', 'cDream', 'looks', 'modeLine', 'lookLine', 'err']) assert.ok(at(id) > 0, '#' + id + ' is on the title');
+  assert.ok(at('bPlay') < at('heroes') && at('heroes') < at('fold') && at('fold') < at('foldHow'), 'play, then who, then the match, then the rules');
+  const fold = body.slice(at('fold'), at('foldHow')), how = body.slice(at('foldHow'), body.indexOf('</details>', at('foldHow')));
+  for (const need of ['data-diff="0"', 'data-diff="2"', 'data-mode="short"', 'data-mode="fallen"', 'id="looks"', 'id="bWard"']) assert.ok(fold.includes(need), 'the match fold holds ' + need);
+  assert.ok(how.includes('id="how"') && (how.match(/<p>/g) || []).length >= 13, 'the rules fold holds the notes');
+  assert.ok(page.indexOf('<script src="js/firstscreen.js"') > page.indexOf('<script src="js/ui.js"'), 'firstscreen.js loads after ui.js');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'firstscreen.js'), 'utf8'); assert.ok(!/\bLL\.(sim|S)\b|\bcfg\b|localStorage/.test(src.replace(/\/\*[\s\S]*?\*\//g, '')), 'firstscreen.js reads the page, never the model or the save');
+});
 test('the page asks nothing of the network: scripts, styles and fonts are all in the repository', () => {
   const root = path.join(__dirname, '..'), page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   for (const m of page.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]+)"[^>]*>/g)) { if (/rel="(?:canonical|alternate)"/.test(m[0])) continue;

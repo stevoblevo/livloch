@@ -215,6 +215,30 @@ body:not(.touch) #tZip { display: none; }
 .hero p { margin: 2px 0 4px; font-size: 14px; line-height: 1.35; color: var(--paper-dim); }
 .hero ul { margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.4; color: var(--paper-dim); }
 .hero ul b { font-family: var(--f-sc); font-weight: 400; color: var(--gold); margin-right: 5px; }
+/* first screen: the folds. A fold is a quiet line until opened; its summary says what is inside (and, for the match,
+   what is chosen now), so nothing is hidden, only put away. */
+.fold { border-top: 1px solid var(--line); padding-top: 10px; }
+.fold > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 12px; font-family: var(--f-sc); font-size: 17px; letter-spacing: 0.05em; color: var(--paper); padding: 4px 0; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: '+'; display: inline-block; width: 14px; color: var(--ember); font-family: var(--f-body); }
+.fold[open] > summary::before { content: '\2212'; }
+.fold > summary i { font-family: var(--f-display); font-style: italic; font-size: 14px; letter-spacing: 0; color: var(--paper-dim); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fold > summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.fold[open] { display: flex; flex-direction: column; gap: 14px; padding-bottom: 6px; }
+#go { align-items: center; } #go .btn.primary { font-size: 1.15em; padding-left: 1.6em; padding-right: 1.6em; }
+#goLine { font-family: var(--f-display); font-style: italic; font-size: 15px; color: var(--paper-dim); }
+/* first screen: the heroes. Five names that stay where they are; the one you chose is told underneath, in #heroCard
+   (js/firstscreen.js copies the chosen card's story and kit there). The cards keep their full content for screen
+   readers and for ui.js; only the row hides it. */
+#heroes { display: flex; flex-wrap: wrap; gap: 8px; width: min(760px, 100%); }
+.hero { flex: 1 1 128px; padding: 9px 12px; }
+#heroes .hero p, #heroes .hero ul { display: none; }
+#heroCard { width: min(760px, 100%); margin-top: -6px; padding: 12px 14px; border-radius: 4px; border: 1px solid var(--hc, var(--line)); background: rgba(46, 26, 36, 0.86); box-shadow: inset 0 0 22px -10px var(--hc, transparent); display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: 22px; align-items: center; }
+#heroCard:empty { display: none; }
+#heroCard p { margin: 0; font-size: 15px; line-height: 1.4; color: var(--paper); }
+#heroCard ul { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 16px; font-size: 13.5px; line-height: 1.5; color: var(--paper-dim); }
+#heroCard ul b { font-family: var(--f-sc); font-weight: 400; color: var(--gold); margin-right: 5px; }
+@media (max-width: 760px) { #heroCard { grid-template-columns: 1fr; row-gap: 8px; } .hero { flex-basis: 104px; } .hero:last-child:nth-child(odd) { grid-column: auto; } }
 #how { font-size: 14.5px; line-height: 1.5; color: var(--paper-dim); max-width: 68ch; }
 #how p { margin: 0 0 6px; } #how b { color: var(--paper); font-weight: 600; }
 .keys { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; margin: 6px 0 0; font-size: 14px; }
@@ -390,7 +414,18 @@ body[data-look="glow"] #app::after { content: ""; position: absolute; inset: 0; 
       <h1>Liv<em>loch</em></h1>
       <p class="tag">Three threads. One stalemate. Keep the little light.</p>
       <p class="sub">The Reign keeps the lanterns lit. The Hush puts them out. Their paper troopers meet on three threads every 24 seconds and cancel each other exactly. That is called a livelock, and it has been going on for some time. You are the part that isn't symmetrical.</p>
+      <!-- first screen: one thing to do, said first. What Walk in starts is on the line under it (js/firstscreen.js);
+           everything a second visit wants is in the two folds below. -->
+      <div class="row" id="go">
+        <button class="btn primary" id="bPlay">Walk in</button>
+        <button class="btn" id="bWatch">Watch it run</button>
+        <span id="goLine" aria-live="polite"></span>
+      </div>
+      <p id="err" hidden></p>
       <div id="heroes" role="group" aria-label="Choose a hero"></div>
+      <div id="heroCard" aria-live="polite"></div>
+      <details id="fold" class="fold">
+        <summary><span>Change the match</span><i id="foldLine"></i></summary>
       <div class="row" role="group" aria-label="Difficulty">
         <button class="chip" data-diff="0" aria-pressed="false">Gentle</button>
         <button class="chip" data-diff="1" aria-pressed="true">Even</button>
@@ -408,13 +443,13 @@ body[data-look="glow"] #app::after { content: ""; position: absolute; inset: 0; 
       <div class="row" id="looks" role="group" aria-label="Look"></div>
       <p id="lookLine" style="margin:-6px 0 0;font-size:14px;color:var(--paper-dim)"></p>
       <div class="row">
-        <button class="btn primary" id="bPlay">Walk in</button>
-        <button class="btn" id="bWatch">Watch it run</button>
         <button class="btn" id="bFull">Full screen</button>
         <button class="btn" id="bCab">Cabinet</button>
         <button class="btn" id="bWard">Wardrobe</button><!-- 0.23 wardrobe: js/wardrobe.js opens it -->
       </div>
-      <p id="err" hidden></p>
+      </details>
+      <details id="foldHow" class="fold">
+        <summary><span>How it plays</span><i>the rules, in short notes</i></summary>
       <div id="how">
         <p><b>Souls.</b> Troopers drop a soul when they die. Half is yours on the spot; the other half floats up as an orb. Shoot your own orbs to secure them. Shoot theirs to deny them.</p>
         <p><b>Structures.</b> Each thread has a guardian, then a warden. They shrug off most damage unless your troopers are there. Drop one warden and the patron opens.</p>
@@ -434,6 +469,7 @@ body[data-look="glow"] #app::after { content: ""; position: absolute; inset: 0; 
         <dl class="keys k-touch"><dt>Left thumb</dt><dd>move</dd><dt>Right thumb</dt><dd>drag to aim; your gun fires on its own when the ring is on a target</dd><dt>Buttons</dt><dd>fire, jump, dash, three abilities, ride thread when it shows</dd></dl>
         <dl class="keys k-pad"><dt>Sticks</dt><dd>move and aim</dd><dt>RT · LT</dt><dd>fire · zoom</dd><dt>A · B · X</dt><dd>jump · dash · reload</dd><dt>LB RB Y</dt><dd>abilities</dd><dt>D-pad up · right · Back · Start</dt><dd>ride thread · change the view · shop · pause</dd></dl>
       </div>
+      </details>
       <p id="worlds">Other doors: </p>
       <footer>Livloch 0.30.1 · <a href="https://stevoblevo.github.io/livloch/versions/">every version</a> · <a href="https://github.com/stevoblevo/livloch">made in the open on GitHub</a> · part of <a href="https://saelion.co">Saelion</a> · music made with ElevenLabs Music</footer>
     </div>
@@ -528,6 +564,7 @@ body[data-look="glow"] #app::after { content: ""; position: absolute; inset: 0; 
 <script src="js/debrief.js"></script>
 <script src="js/glyphs.js"></script><!-- 0.29 feel: the ability signs on the HUD lanterns; before ui.js, which calls it -->
 <script src="js/ui.js"></script>
+<script src="js/firstscreen.js"></script><!-- first screen: the line beside Walk in and on the match fold -->
 <script src="js/face.js"></script><!-- 0.28 face: the title and the walk in; before main.js, which calls it -->
 <script src="js/main.js"></script>
 </body>
