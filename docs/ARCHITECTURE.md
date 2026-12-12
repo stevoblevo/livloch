@@ -52,6 +52,7 @@ if (document.body.dataset.look === 'origami') { /* */ } // and on this
 | 9 | [`js/debrief-data.js`](../js/debrief-data.js) | `LL.debriefData` | All 24 discovery descriptions, mode-aware quantities and labeled diagram data | `LL.C`, `W` | nothing after load |
 | 10 | [`js/debrief.js`](../js/debrief.js) | `LL.debrief` | Dreamwalk field notes, category filters, verdicts, notes and text export | discovered IDs, `W`, `LL.cfg` | the DOM, `cfg.calls`, `cfg.callNotes` |
 | 11 | [`js/ui.js`](../js/ui.js) | `LL.ui` (`UI`) | HUD, minimap, shop, title, pause, end screen, the Cabinet and Snuff | `W`, `LL.cfg` | the DOM |
+| 11b | [`js/firstscreen.js`](../js/firstscreen.js) | none | The title's first screen: the line beside Walk in, the line on the match fold, the chosen hero's card. Reads the title's own buttons; writes text | the title's DOM | the title's DOM |
 | 12 | [`js/main.js`](../js/main.js) | `LL.cfg` | States (title, play, pause, over), the loop, the player's hands on the hero, settings saved to `localStorage`, Cabinet feats | everything | `hero.ctl`, the model's few public actions |
 
 Each file starts with a `DESIGN` comment that says what it may and may not do. Read the header of any file before changing it.
