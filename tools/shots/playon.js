@@ -192,7 +192,14 @@ const shot = function (pg, name) { return pg.screenshot({ path: path.join(out, '
   say('\n== Pad code path, with a made-up pad (navigator.getGamepads replaced; no controller hardware)');
   o = await open(b, { viewport: { width: 1280, height: 720 } }, { lean: true, dream: false, mode: 'match', hero: 0 }); pg = o.pg;
   await pg.evaluate(function () { const pad = window.__pad = { connected: true, id: 'made-up pad', axes: [0, 0, 0, 0], buttons: [] }; for (let i = 0; i < 17; i++) pad.buttons.push({ pressed: false, value: 0 }); navigator.getGamepads = function () { return [pad]; }; });
-  const press = async function (i) { await pg.evaluate(function (n) { window.__pad.buttons[n] = { pressed: true, value: 1 }; }, i); await pg.waitForTimeout(350); await pg.evaluate(function (n) { window.__pad.buttons[n] = { pressed: false, value: 0 }; }, i); await pg.waitForTimeout(350); };
+  const padButton = function (i, pressed) {
+    // A wall-clock delay can end before the software renderer has yielded a poll.
+    return pg.evaluate(function (b) {
+      window.__pad.buttons[b.i] = { pressed: b.pressed, value: b.pressed ? 1 : 0 };
+      return new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); });
+    }, { i: i, pressed: pressed });
+  };
+  const press = async function (i) { await padButton(i, true); await padButton(i, false); };
   await press(4); s = await read(pg);
   check('LB still calls a thread from the chair and does not take the hero', !s.hands && s.lane === 0 && /pad/.test(s.body), { lane: s.lane, body: s.body });
   await pg.evaluate(function () { window.__pad.axes[1] = -0.9; }); const padTook = await until(pg, function () { return LL.sim.W.hands; }); await pg.waitForTimeout(500); await pg.evaluate(function () { window.__pad.axes[1] = 0; });
