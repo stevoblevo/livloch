@@ -10,7 +10,7 @@
    Run locally:  npm i --no-save playwright && npx playwright install chromium && node tools/smoke.js
    CI runs the same (.github/workflows/ci.yml, job "Browser smoke test").
    Env: PORT (default 8790), PLAYWRIGHT (a path to require if playwright is installed elsewhere), THREE_LOCAL (a local
-   three.min.js to serve instead of the cdnjs copy, for machines without the network), SHOT (write a screenshot here). */
+   three.min.js to serve instead of vendor/three.min.js; not needed since the page stopped asking the network for anything), SHOT (write a screenshot here). */
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), port = +(process.env.PORT || 8790);
