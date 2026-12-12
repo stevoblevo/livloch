@@ -35,6 +35,8 @@ The text strings inside the code (hero blurbs, menu lines, mood lines) ship unde
 
 What is on record: the score was made with ElevenLabs Music from the owner's prompts ([`docs/MUSIC.md`](docs/MUSIC.md) has the prompts and how each take was picked); the turnaround and motion sheets were drawn by ChatGPT from the owner's prompts ([`docs/sheets/README.md`](docs/sheets/README.md)); Rook Vale's turnaround, `art/heroes/wick-aviator.svg`, was drawn as an SVG on the Lantern Ford study branch (`work/lantern-ford-wick-aviator`), whose notes call it an original design and say no generator ([`docs/ROOK.md`](docs/ROOK.md)); the far ridge is described by the study it came from as an original generated backdrop; for the concept plates and key art, no generator or licence is recorded ([`docs/concepts/README.md`](docs/concepts/README.md)). Recording who made each picture, with what and under what terms is an open task on the roadmap ([`docs/ROADMAP.md`](docs/ROADMAP.md), Phase 5) and has to be done before any store release.
 
+The Hush tower sheet (`docs/sheets/hush-towers-source.webp`) is a ChatGPT Image Generation study by Sae(lion) for #35. Livloch’s Reign house atlas was the layout and paint reference; the generated designs depict original Hush structures. The prompt brief was three increasingly tall crooked spires of torn indigo tissue, frost-lilac edges, and stolen light, on a common baseline. `tools/hush-atlas.py` prepares the alpha cutouts for the existing renderer.
+
 ## Contributing art, music or sound
 
 Yes, please. The rules are short:
