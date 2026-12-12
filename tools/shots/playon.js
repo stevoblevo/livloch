@@ -150,6 +150,28 @@ const shot = function (pg, name) { return pg.screenshot({ path: path.join(out, '
   await pg.keyboard.press('KeyK'); await until(pg, function () { return !LL.sim.W.hands; });
   await pg.focus('#lPlay'); await pg.keyboard.press('Enter'); const byEnter = await until(pg, function () { return LL.sim.W.hands; }); s = await read(pg);
   check('Play is a real button: focus and Enter take the hero', byEnter && s.hands, brief(s));
+  await pg.keyboard.press('KeyK');
+  await pg.locator('#lPlay').waitFor({ state: 'visible' });
+  await pg.evaluate(function () {
+    const S = LL.sim, I = LL.input, take = S.takeOver, give = S.resumeAuto, edge = I.take;
+    const count = window.__nativeHandoff = { take: 0, give: 0, jumps: 0 };
+    S.takeOver = function () { const ok = take(); if (ok) count.take++; return ok; };
+    S.resumeAuto = function () { const ok = give(); if (ok) count.give++; return ok; };
+    I.take = function (n) { const ok = edge(n); if (n === 'jump' && ok) count.jumps++; return ok; };
+  });
+  await pg.focus('#lPlay');
+  await pg.keyboard.press('Tab');
+  const tabbed = await pg.evaluate(function () { return document.activeElement !== document.getElementById('lPlay') && LL.ui.screen === null; });
+  await pg.focus('#lPlay');
+  await pg.keyboard.press('Space');
+  await pg.locator('#bHand').waitFor({ state: 'visible' });
+  await pg.focus('#bHand');
+  await pg.keyboard.press('Space');
+  await pg.locator('#lPlay').waitFor({ state: 'visible' });
+  const presses = await pg.evaluate(function () { return window.__nativeHandoff; });
+  check('Tab moves focus without opening Shop; focused Space takes and returns once without jumping', tabbed && presses.take === 1 && presses.give === 1 && presses.jumps === 0, { tabbed: tabbed, presses: presses });
+  await pg.keyboard.press('KeyK');
+  await pg.locator('#bHand').waitFor({ state: 'visible' });
   const aria = await pg.evaluate(function () { const g = document.getElementById('hand'), t = document.getElementById('handTag'), l = document.getElementById('leanTag'), bb = document.getElementById('bHand'); return { group: g.getAttribute('role') + ' "' + g.getAttribute('aria-label') + '"', status: t.getAttribute('role') + ' ' + t.getAttribute('aria-live') + ' / ' + l.getAttribute('role') + ' ' + l.getAttribute('aria-live'), button: bb.tagName + ' "' + bb.textContent + '" keyshortcuts=' + bb.getAttribute('aria-keyshortcuts') }; });
   check('both names of the mode are polite live regions, and Resume is a button that names its key', /status polite \/ status polite/.test(aria.status) && /BUTTON "Resume Lean back · K" keyshortcuts=K/.test(aria.button), aria);
   say('        with the mouse captured for looking, Resume cannot be clicked on a desktop; K and the pause menu are its ways (checked above). Its tap is checked under touch.');

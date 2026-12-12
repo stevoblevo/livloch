@@ -38,7 +38,12 @@ I.init = function (cv, root) {
   const KEYMAP = { Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash', KeyQ: 'ab0', KeyE: 'ab1', KeyF: 'ab2', Digit1: 'ab0', Digit2: 'ab1', Digit3: 'ab2', KeyR: 'reload', KeyT: 'zip', KeyB: 'shop', KeyI: 'ink', KeyV: 'view', KeyC: 'echo', BracketRight: 'view', KeyP: 'pause', Escape: 'esc', Tab: 'shop', KeyG: 'hat', KeyK: 'handoff' }; // 0.26 guard: KeyG. #75: KeyK
   window.addEventListener('keydown', function (ev) {
     // Menus include native verdict radios and editable debrief notes. Their keys belong to the control.
-    if (ev.target && (/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName) || ev.target.isContentEditable)) return;
+    const tag = ev.target && ev.target.tagName;
+    if (ev.defaultPrevented || (ev.target && (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || ev.target.isContentEditable))) return;
+    // #75: native Play/Resume activation must not also jump. An uncaptured or focused UI owns Tab.
+    const nativeActivation = /^(BUTTON|SUMMARY)$/.test(tag);
+    if ((nativeActivation && (ev.code === 'Space' || ev.code === 'Enter')) ||
+        (ev.code === 'Tab' && (!I.play || !I.locked || ev.shiftKey || nativeActivation || tag === 'A'))) return;
     setDevice('kbm');
     if (I.play) { if (ev.code === 'Tab' || ev.code === 'Space' || ev.code.indexOf('Arrow') === 0) ev.preventDefault(); }
     if (ev.repeat) return;
