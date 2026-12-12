@@ -2,6 +2,15 @@
 
 Every version of Livloch, newest first. Each one from 0.4 on is a `release/X.Y` branch that never moves, and the published ones stay playable at [stevoblevo.github.io/livloch/versions/](https://stevoblevo.github.io/livloch/versions/). The reasons behind each step are in [`docs/PLAN.md`](docs/PLAN.md); where each was published is in [`docs/IMPORT.md`](docs/IMPORT.md).
 
+## 0.31
+**Play on, and a first screen with one thing to do.**
+
+- **Play on** (#75): in a Lean back or a Dreamwalk, reach for the hero and it is yours: move, jump, dash, fire, or press on the valley. The mode does not end. **K**, the left stick's click, Resume, or the pause menu's button gives the hero back, and the match carries on from where you stand.
+  - The pause menu's "Take the wheel" now reads "Play it yourself" / "Resume Lean back" and no longer ends the mode.
+  - Fixed: a fast click after Escape could pause the match by itself (a second pointer-lock request).
+  - Fixed: after a pause, a watched valley no longer captures the mouse, so the chair's buttons can be clicked.
+- **The first screen**: the title opens on the pitch and **Walk in**, with a line saying what it starts. Five hero names stay put; the chosen hero's story and kit are told once, underneath. Difficulty, mode, look, Full screen, Cabinet and Wardrobe are in the "Change the match" fold, whose line shows what is chosen; the rule notes are in "How it plays". Nothing was removed. About 150 words on screen where there were about 600.
+
 ## 0.30.1
 **Plays with no network.** Three.js r128 and the six font families are in the repository (`vendor/`, `fonts/`) instead of coming from cdnjs and Google Fonts at load. Nothing changes in play. A desktop build needs this (roadmap Phase 5), and the page no longer waits on two other servers to start. A test fails if the page reaches outside the repository again.
 
