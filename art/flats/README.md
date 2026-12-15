@@ -26,4 +26,6 @@ Heroes go in `art/heroes/` with four figures (front, left side, back, three-quar
 
 Backdrop notes: it wraps all the way round and is mirrored once, so the left and right edges need not match. Put the horizon about a tenth of the way up from the bottom; the strip below it is hidden. No characters, no text.
 
+`trooper.png` and `hush.png` are real and switched on (#35): cut from `docs/sheets/trooper-sheet.png` and `docs/sheets/hush-sheet.png` with `python3 tools/sheet.py SHEET.png OUT.png --holes` (the switch clears the background a figure closes off, here the gap between the bearer's arm and pole), and `hush.png` then deepened with `python3 tools/hush-tone.py art/flats/hush.png` so it stays the coldest, darkest thing on screen. A painted trooper carries its lantern in the picture; the built lantern and its separate glow are not drawn for it.
+
 Tested with stand-in pictures in every slot (0.13). `house.png` is real and switched on since 0.18; the sheet draws the three sizes to scale, so each cell is given the same height in the game.
