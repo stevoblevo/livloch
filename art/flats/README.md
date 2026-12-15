@@ -7,7 +7,7 @@ Every sheet: figures in one row on a flat mid-grey background, feet on one basel
 | File | Figures, left to right | Replaces | Line to add |
 |---|---|---|---|
 | `house.png` | small, medium, large lantern house | Reign guardian, warden, patron | `FLATS.house = { src: 'art/flats/house.png', cells: 3 };` |
-| `tower.png` | small, medium, large Hush tower | Hush guardian, warden, patron | `FLATS.tower = { src: 'art/flats/tower.png', cells: 3 };` |
+| `tower.webp` | small, medium, large Hush tower | Hush guardian, warden, patron | `FLATS.tower = { src: 'art/flats/tower.webp', cells: 3 };` |
 | `trooper.png` | front, back | Reign trooper | `FLATS.trooper = { src: 'art/flats/trooper.png', cells: 2 };` |
 | `hush.png` | front, back | Hush trooper | `FLATS.hush = { src: 'art/flats/hush.png', cells: 2 };` |
 | `hollow.png` | front, back | the big ones | `FLATS.hollow = { src: 'art/flats/hollow.png', cells: 2 };` |
@@ -27,3 +27,5 @@ Heroes go in `art/heroes/` with four figures (front, left side, back, three-quar
 Backdrop notes: it wraps all the way round and is mirrored once, so the left and right edges need not match. Put the horizon about a tenth of the way up from the bottom; the strip below it is hidden. No characters, no text.
 
 Tested with stand-in pictures in every slot (0.13). `house.png` is real and switched on since 0.18; the sheet draws the three sizes to scale, so each cell is given the same height in the game.
+
+The Hush tower atlas is a painted exception to the grey-key pipeline: its source retains alpha. Regenerate with `python3 tools/hush-atlas.py docs/sheets/hush-towers-source.webp art/flats/tower.webp`. It uses the existing tower slot, ward ring, unlit tint and built fallback.

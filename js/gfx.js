@@ -462,6 +462,7 @@ function hm(col, em) { const m = new T.MeshLambertMaterial({ color: col, emissiv
    To switch one on, add a line:  FLATS.house = { src: 'art/flats/house.png', cells: 3 };  See art/flats/README.md. */
 const FLATS = R.FLATS = {};
 FLATS.house = { src: 'art/flats/house.png', cells: 3 };
+FLATS.tower = { src: 'art/flats/tower.webp', cells: 3 }; // #35: guardian, warden, patron, on one paper baseline.
 FLATS.fruit = { src: 'art/flats/fruit.png', cells: 6, paper: true }; // 0.29 world: stand-in paintings, drawn by tools/flats-standins.py
 FLATS.stray = { src: 'art/flats/stray.png', cells: 2, paper: true };
 FLATS.crane = { src: 'art/flats/crane.png', cells: 2, paper: true };
