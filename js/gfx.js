@@ -1663,7 +1663,7 @@ R.frame = function (dt, view) {
     { const B = t.team === 0 ? (bT ? bd.trooper : null) : (t.big ? (bB ? bd.hollow : null) : (bH ? bd.hush : null));
       if (B) { let d = Math.atan2(camPos.x - t.x, camPos.z - t.z) - t.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
         B.put(Math.abs(d) < 1.57 ? 0 : 1, tx, hop, tz, (t.big ? 4.4 : (t.ranged ? 2.2 : 1.9)) * sc * (cq ? cq.sy : 1), d * PAPER_FLIP > 0, (moving ? Math.sin(time * 9 + t.id) * 0.06 : 0) + (cq ? cq.rz : 0)); continue; } } // 0.29 feel: tx, tz, cq
-    dummy.position.set(tx, hop, tz); // 0.29 feel: tx, tz dummy.rotation.set(tilt, t.yaw, roll); dummy.scale.set(sx * sc * (1 + sq * 0.6), sy * sc * (1 - sq), sx * sc * (1 + sq * 0.6)); dummy.updateMatrix();
+    dummy.position.set(tx, hop, tz); dummy.rotation.set(tilt, t.yaw, roll); dummy.scale.set(sx * sc * (1 + sq * 0.6), sy * sc * (1 - sq), sx * sc * (1 + sq * 0.6)); dummy.updateMatrix(); // 0.29 feel: tx, tz. (0.29 put this note mid-line and so commented out the turn, the size and updateMatrix: every built trooper and hollow was drawn with the last matrix used, its shadow's, flat on the snow. Fixed 15 Dec.)
     if (t.team === 0) { if (n0 < 90) tr[0].setMatrixAt(n0++, dummy.matrix); if (nh < 180) trHat.setMatrixAt(nh++, dummy.matrix); LL.props.lantern(dummy.matrix, t); } // 0.20 props: the lantern's glow
     else if (t.big && LL.props.hollow(dummy.matrix)) { /* 0.20 props: a hollow has its own shape */ }
     else if (n1 < 110) { hushEyes.setMatrixAt(n1, dummy.matrix); tr[1].setMatrixAt(n1++, dummy.matrix); }
