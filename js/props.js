@@ -426,6 +426,18 @@ P.lantern = function (m, u) {
   const fl = crowd.reduced ? 1 : 0.9 + 0.1 * Math.sin(crowd.time * 11 + u.id * 1.7) * Math.sin(crowd.time * 7.3 + u.id);
   crowd.glow.put(_v.x, _v.y, _v.z, (u.ranged ? 2.6 : 2.3) * fl, crowd.cLant);
 };
+/* #35: the eyes of a painted Hush trooper. On the cutout they are two specks (docs/sheets/hush-sheet.png), too small to
+   see from the play camera, and without them the figure reads as a dark fir. So the game lights them, two glow points on
+   the board where the painted eyes are (0.733 of its height, either side of the middle), only when its front faces the
+   camera. h is the board's height and tilt its sway, as gfx.js gives them to the board; cx, cz is the camera. */
+let HUSH_EYE = null; // paler than a hollow's eyes: these are the two slits themselves, not a halo. Made on first use, when Three is there
+P.hushEyes = function (x, y, z, yaw, h, tilt, cx, cz) {
+  if (!crowd || crowd.glow.n > crowd.glow.cap - 40) return; // the last points are kept for stolen lights and hollows, which matter more
+  if (!HUSH_EYE) HUSH_EYE = new T.Color(0xd0c4ff); let dx = cx - x, dz = cz - z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+  if (Math.sin(yaw) * dx + Math.cos(yaw) * dz <= 0) return; // its back is to the camera: the back cell has no eyes
+  const ct = Math.cos(tilt), st = Math.sin(tilt), ly = 0.733 * h, e = 0.042 * h;
+  for (let k = -1; k < 2; k += 2) { const bx = k * e * ct - ly * st, by = k * e * st + ly * ct; crowd.glow.put(x + bx * dz + 0.1 * dx, y + by, z - bx * dx + 0.1 * dz, 0.15 * h, HUSH_EYE); }
+};
 P.hollow = function (m) {
   if (!crowd || crowd.nh >= 40) return false;
   crowd.hollow.setMatrixAt(crowd.nh, m); crowd.hEyes.setMatrixAt(crowd.nh, m); crowd.nh++;
