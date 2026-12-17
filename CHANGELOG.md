@@ -2,6 +2,9 @@
 
 Every version of Livloch, newest first. Each one from 0.4 on is a `release/X.Y` branch that never moves, and the published ones stay playable at [stevoblevo.github.io/livloch/versions/](https://stevoblevo.github.io/livloch/versions/). The reasons behind each step are in [`docs/PLAN.md`](docs/PLAN.md); where each was published is in [`docs/IMPORT.md`](docs/IMPORT.md).
 
+## 0.31.1
+**The troopers and the hollows stand up again.** Since 0.29 every built trooper and hollow, on both sides, was drawn lying flat on the snow at the size of its own shadow (#86). A note added to one line of `js/gfx.js` had swallowed the three calls after it, the ones that turn, size and place each figure, so each took the shadow's placement instead. The line is whole again, and a test now fails if a line of code ends in a commented-out matrix call. Nothing changes in the rules: where the troopers were, how they fought and how the match ran were always right; only the picture was wrong. Painted cutouts, heroes, towers and small ones were not affected.
+
 ## 0.31
 **Play on, and a first screen with one thing to do.**
 
