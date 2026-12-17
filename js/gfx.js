@@ -462,6 +462,8 @@ function hm(col, em) { const m = new T.MeshLambertMaterial({ color: col, emissiv
    To switch one on, add a line:  FLATS.house = { src: 'art/flats/house.png', cells: 3 };  See art/flats/README.md. */
 const FLATS = R.FLATS = {};
 FLATS.house = { src: 'art/flats/house.png', cells: 3 };
+FLATS.trooper = { src: 'art/flats/trooper.png', cells: 2 }; // #35: the Reign lantern bearer, front and back (docs/sheets/trooper-sheet.png)
+FLATS.hush = { src: 'art/flats/hush.png', cells: 2 }; // #35: the Hush trooper, torn tissue, front and back (docs/sheets/hush-sheet.png)
 FLATS.fruit = { src: 'art/flats/fruit.png', cells: 6, paper: true }; // 0.29 world: stand-in paintings, drawn by tools/flats-standins.py
 FLATS.stray = { src: 'art/flats/stray.png', cells: 2, paper: true };
 FLATS.crane = { src: 'art/flats/crane.png', cells: 2, paper: true };
@@ -1659,7 +1661,7 @@ R.frame = function (dt, view) {
     const cq = RF ? RF.troop(t, time) : null; // 0.29 feel: a caught small one crumples into the crease, a pinned hollow strains
     shadowPut(t.x, t.z, (t.big ? 2.3 : 1.15) * (1 - hop * 0.6), 1);
     let sx = t.big ? 2.1 : (t.ranged ? 0.78 : 1), sy = t.big ? 2.3 : (t.ranged ? 1.35 : 1), tx = t.x, tz = t.z; // 0.29 feel: let, and tx, tz
-    if (cq) { sx *= cq.sx; sy *= cq.sy; tx += cq.x; tz += cq.z; hop += cq.y; roll += cq.rz; tilt += cq.rx; } // 0.29 feel
+    if (cq) { sx *= cq.sx; sy *= cq.sy; tx += cq.x; tz += cq.z; hop += cq.y; roll += cq.rz; tilt += cq.rx; } if (bH && t.team !== 0 && !t.big) LL.props.hushEyes(tx, hop, tz, t.yaw, (t.ranged ? 2.2 : 1.9) * sc * (cq ? cq.sy : 1), (moving ? Math.sin(time * 9 + t.id) * 0.06 : 0) + (cq ? cq.rz : 0), camPos.x, camPos.z); // 0.29 feel. #35: a painted Hush trooper's eyes are too small to see at play distance, so the game lights them, as it draws the built one's
     { const B = t.team === 0 ? (bT ? bd.trooper : null) : (t.big ? (bB ? bd.hollow : null) : (bH ? bd.hush : null));
       if (B) { let d = Math.atan2(camPos.x - t.x, camPos.z - t.z) - t.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
         B.put(Math.abs(d) < 1.57 ? 0 : 1, tx, hop, tz, (t.big ? 4.4 : (t.ranged ? 2.2 : 1.9)) * sc * (cq ? cq.sy : 1), d * PAPER_FLIP > 0, (moving ? Math.sin(time * 9 + t.id) * 0.06 : 0) + (cq ? cq.rz : 0)); continue; } } // 0.29 feel: tx, tz, cq
