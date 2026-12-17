@@ -950,4 +950,12 @@ test('the model never reads the look: sim and core have no presentation referenc
     for (const bad of [/\bLL\.gfx\b/, /\bLL\.ui\b/, /\bdocument\b/, /\bwindow\b/, /\blook\b/i, /\bLK\b/, /localStorage/]) assert.ok(!bad.test(src), f + ' mentions ' + bad); }
   assert.strictEqual(typeof LL.gfx, 'undefined', 'sim ran with no renderer loaded');
 });
+test('no transform is hidden behind a note: a line of code never ends in a commented-out matrix call', () => {
+  // 0.29 put a note in the middle of the trooper loop's line and so commented out its turn, size and updateMatrix; every built trooper lay flat for three versions.
+  const dir = path.join(__dirname, '..', 'js'), hid = /\b[\w.]+\.(?:updateMatrix|setMatrixAt|rotation\.set|scale\.set|position\.set)\(/;
+  for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.js'))) fs.readFileSync(path.join(dir, f), 'utf8').split('\n').forEach((l, i) => {
+    const k = l.search(/(^|[^:'"])\/\/ /); if (k < 0 || !l.slice(0, k).trim()) return; // no note, or the whole line is a note
+    assert.ok(!hid.test(l.slice(k)), 'js/' + f + ':' + (i + 1) + ' has a matrix call after //');
+  });
+});
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
