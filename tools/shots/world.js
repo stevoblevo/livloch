@@ -8,13 +8,14 @@
 // Shots: reign (a Reign column 20 to 40 m ahead, walking away, Hush beyond), reignnear (the same column at 8 to 20 m),
 //        hollowback (a hollow 12 m ahead, walking away from the camera, as when chasing it), hollowfar (the same at 25 m),
 //        hollowside (14 m, side on), hollowfront (14 m, facing the camera), smalls (hush troopers and a thief, unchanged check),
+//        thieves (#35: two small ones 5 m ahead, left one coming at the camera empty-handed, right one running away with a light),
 //        ground (middle thread, troopers' feet and soul orbs by the thread), groundwest (the west thread looking along it),
 //        groundside (looking across the thread at the ground beside it), groundlow (the camera's pitch down a little more).
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const fs = require('fs'), http = require('http'), path = require('path');
 const root = process.env.LL_ROOT || process.cwd(), port = +(process.env.PORT || 8880), out = process.env.OUT || '/tmp/wd';
 const looks = (process.env.LOOKS || 'snow,ink,lantern,origami,glow').split(',');
-const shots = (process.env.SHOTS || 'reign,reignnear,hollowback,hollowfar,hollowside,hollowfront,smalls,ground,groundwest,groundside,groundlow').split(',');
+const shots = (process.env.SHOTS || 'reign,reignnear,hollowback,hollowfar,hollowside,hollowfront,smalls,thieves,ground,groundwest,groundside,groundlow').split(',');
 fs.mkdirSync(out, { recursive: true });
 const types = { '.js': 'text/javascript', '.html': 'text/html', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u === '/') u = '/index.html'; fs.readFile(path.join(root, u), (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': types[path.extname(u)] || 'application/octet-stream' }); r.end(d); } }); }).listen(port);
@@ -66,13 +67,14 @@ const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split
       else if (shot === 'hollowfront') { at(2.4, -14, 0); hollow(0, 0, Math.PI); }
       else if (shot === 'smalls') { at(2.4, -6, 0); hushPack(2, 6);
         W.thieves.push(U(1, -3, 4, Math.PI * 0.8, { kind: 'thief', state: 1, carry: { x: 0 }, r: 0.6, h: 1.5 })); W.thieves.push(U(1, 3.5, 7, -Math.PI * 0.85, { kind: 'thief', state: 0, carry: null, r: 0.6, h: 1.5 })); }
+      else if (shot === 'thieves') { at(0, -6, 0); W.thieves.push(U(1, 3.2, -1.6, Math.PI, { kind: 'thief', state: 0, carry: null, r: 0.6, h: 1.5 })); W.thieves.push(U(1, -3.2, -1.2, 0, { kind: 'thief', state: 1, carry: { x: 0 }, r: 0.6, h: 1.5 })); } // looking along +z, +x is screen left
       else if (shot === 'ground' || shot === 'groundlow') { at(0.8, -8, 0, shot === 'groundlow' ? -0.2 : -0.08); W.troopers.push(U(0, -0.9, -1.5, 0), U(0, 0.9, -0.6, 0, { ranged: true }), U(0, -0.6, 2, 0), U(0, 1.2, 2.8, 0));
         W.orbs.push({ x: 2.2, y: 0.9, z: -3.5, val: 10, team: 0, t: 0, dead: false }, { x: -1.7, y: 1.4, z: 0, val: 10, team: 0, t: 0, dead: false }, { x: 3.4, y: 2.2, z: 4, val: 10, team: 0, t: 0, dead: false }); }
       else if (shot === 'groundwest') { at(-47.2, -20, 0.08); W.troopers.push(U(0, -48.8, -10, 0), U(0, -47.2, -9, 0), U(1, -48, 12, Math.PI)); } // the west guardians stand at z -33.9 and 33.9
       else if (shot === 'groundside') { at(0.8, -6, 0.62); W.orbs.push({ x: 3.2, y: 0.9, z: -0.5, val: 10, team: 0, t: 0, dead: false }); W.troopers.push(U(0, 0.4, 0.5, 0), U(0, -0.5, 4, 0)); }
       for (let k = 0; k < 18; k++) LL.gfx.frame(0.1, v); // long enough for a wall's pull-in on the camera to ease back out
       // where the subject is on screen, for close-up crops; and whether anything pulled the camera in
-      const sub = { reign: [0, 1.0, 17], reignnear: [0, 1.0, 2], hollowback: [0, 1.4, 2], hollowfar: [0, 1.4, -6], hollowside: [0, 1.4, 0], hollowfront: [0, 1.4, 0], smalls: [0, 1, 4], ground: [2.5, 0, -4], groundlow: [2.5, 0, -4], groundwest: [-45, 0, -14], groundside: [3.5, 0, -1] }[shot] || [p.x, 1, p.z];
+      const sub = { reign: [0, 1.0, 17], reignnear: [0, 1.0, 2], hollowback: [0, 1.4, 2], hollowfar: [0, 1.4, -6], hollowside: [0, 1.4, 0], hollowfront: [0, 1.4, 0], smalls: [0, 1, 4], thieves: [0, 0.8, -1.4], ground: [2.5, 0, -4], groundlow: [2.5, 0, -4], groundwest: [-45, 0, -14], groundside: [3.5, 0, -1] }[shot] || [p.x, 1, p.z];
       const o = {}; LL.gfx.project(sub[0], sub[1], sub[2], o); return { x: Math.round(o.x), y: Math.round(o.y), bt: +(LL.gfx._btRaw == null ? 1 : LL.gfx._btRaw).toFixed(2), near: W.obstacles.filter(q => Math.hypot(q.x - p.x, q.z - p.z) < 8).map(q => [Math.round(q.x), Math.round(q.z), q.r, q.tree ? 'tree' : 'rock']) };
     };
     window.__count = () => { // the scene alone: one plain render, no bloom, no post

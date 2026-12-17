@@ -465,6 +465,8 @@ FLATS.house = { src: 'art/flats/house.png', cells: 3 };
 FLATS.fruit = { src: 'art/flats/fruit.png', cells: 6, paper: true }; // 0.29 world: stand-in paintings, drawn by tools/flats-standins.py
 FLATS.stray = { src: 'art/flats/stray.png', cells: 2, paper: true };
 FLATS.crane = { src: 'art/flats/crane.png', cells: 2, paper: true };
+FLATS.hollow = { src: 'art/flats/hollow.png', cells: 2 }; // #35: the hollow, front (the torn chest) and back (the rift of hoarded light), docs/sheets/hollow-sheet.png
+FLATS.thief = { src: 'art/flats/thief.png', cells: 2 }; // #35: the small one, front and back, hands empty: the light it carries is still drawn by the game (below), docs/sheets/thief-sheet.png
 function paperUse(name) { const F = FLATS[name]; return !!F && !R.noPaper && (F.always || !F.paper || R.low || LK === LOOKS.origami || LK === LOOKS.knight); } // 0.29 world
 const FRUIT_CELL = { lemon: 0, hips: 1, lime: 2, biglemon: 3, bighips: 4, biglime: 5 };
 /* The far ridge: painted for the Lantern Ford study by the owner's other agent (art/ford-ridge.webp there, described as an original generated backdrop). */
@@ -1661,7 +1663,7 @@ R.frame = function (dt, view) {
     let sx = t.big ? 2.1 : (t.ranged ? 0.78 : 1), sy = t.big ? 2.3 : (t.ranged ? 1.35 : 1), tx = t.x, tz = t.z; // 0.29 feel: let, and tx, tz
     if (cq) { sx *= cq.sx; sy *= cq.sy; tx += cq.x; tz += cq.z; hop += cq.y; roll += cq.rz; tilt += cq.rx; } // 0.29 feel
     { const B = t.team === 0 ? (bT ? bd.trooper : null) : (t.big ? (bB ? bd.hollow : null) : (bH ? bd.hush : null));
-      if (B) { let d = Math.atan2(camPos.x - t.x, camPos.z - t.z) - t.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      if (B) { if (B === bd.hollow) LL.props.hollowLights(tx, hop, tz, t.yaw, 4.4 * sc * (cq ? cq.sy : 1)); let d = Math.atan2(camPos.x - t.x, camPos.z - t.z) - t.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); // #35: a painted hollow keeps its eyes' glow and its rift's halo
         B.put(Math.abs(d) < 1.57 ? 0 : 1, tx, hop, tz, (t.big ? 4.4 : (t.ranged ? 2.2 : 1.9)) * sc * (cq ? cq.sy : 1), d * PAPER_FLIP > 0, (moving ? Math.sin(time * 9 + t.id) * 0.06 : 0) + (cq ? cq.rz : 0)); continue; } } // 0.29 feel: tx, tz, cq
     dummy.position.set(tx, hop, tz); dummy.rotation.set(tilt, t.yaw, roll); dummy.scale.set(sx * sc * (1 + sq * 0.6), sy * sc * (1 - sq), sx * sc * (1 + sq * 0.6)); dummy.updateMatrix(); // 0.29 feel: tx, tz. (0.29 put this note mid-line and so commented out the turn, the size and updateMatrix: every built trooper and hollow was drawn with the last matrix used, its shadow's, flat on the snow. Fixed 15 Dec.)
     if (t.team === 0) { if (n0 < 90) tr[0].setMatrixAt(n0++, dummy.matrix); if (nh < 180) trHat.setMatrixAt(nh++, dummy.matrix); LL.props.lantern(dummy.matrix, t); } // 0.20 props: the lantern's glow
@@ -1672,6 +1674,7 @@ R.frame = function (dt, view) {
     const t = W.thieves[i]; if (!t.alive || n1 >= 110) continue;
     const sc = t.flash > 0 ? 1.05 : 0.85; shadowPut(t.x, t.z, 0.9, 1);
     if (bS) { let d = Math.atan2(camPos.x - t.x, camPos.z - t.z) - t.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); bd.thief.put(Math.abs(d) < 1.57 ? 0 : 1, t.x, Math.abs(Math.sin(time * 14 + t.id)) * 0.3, t.z, 1.5 * sc, d * PAPER_FLIP > 0, 0.12);
+      if (t.state === 1) { dummy.position.set(t.x, Math.abs(Math.sin(time * 14 + t.id)) * 0.3, t.z); dummy.rotation.set(0, t.yaw, 0); dummy.scale.set(sc, sc * 0.82, sc); dummy.updateMatrix(); LL.props.stolen(dummy.matrix, t.carry); } // #35: a painted small one still shows the light it took, at its cupped hands; without this a cutout hides who is carrying
       if (t.state === 1 && Math.random() < dt * 30) emit(t.x, 1.1, t.z, 1, t.carry ? 0xffd28a : 0xffe9a8, 1.2, 0.6, 1.5, 0); continue; }
     dummy.position.set(t.x, Math.abs(Math.sin(time * 14 + t.id)) * 0.3, t.z); dummy.rotation.set(0.35, t.yaw, 0); dummy.scale.set(sc, sc * 0.9, sc); dummy.updateMatrix();
     hushEyes.setMatrixAt(n1, dummy.matrix); tr[1].setMatrixAt(n1++, dummy.matrix);

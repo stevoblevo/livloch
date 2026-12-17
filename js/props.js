@@ -433,6 +433,14 @@ P.hollow = function (m) {
   _v.set(0, 0.92, -0.5).applyMatrix4(m); crowd.glow.put(_v.x, _v.y, _v.z, 2.3, crowd.cRift); // 0.25 (#32): the rift's halo, seen from behind
   return true;
 };
+/* #35: a painted hollow keeps the built one's two lights, which the picture alone cannot give: the glow of its eyes in front,
+   and the halo of the rift down its back, which is what lets you read a hollow from behind (#32).
+   x, y, z: where it stands; yaw: the way it faces; h: how tall it is drawn. Sizes are the built hollow's, grown with the cutout. */
+P.hollowLights = function (x, y, z, yaw, h) {
+  if (!crowd) return; const s = Math.sin(yaw), c = Math.cos(yaw), k = h / 4.4;
+  crowd.glow.put(x + s * 0.9 * k, y + h * 0.80, z + c * 0.9 * k, 2.0 * k, crowd.cEye);
+  crowd.glow.put(x - s * 0.9 * k, y + h * 0.56, z - c * 0.9 * k, 3.0 * k, crowd.cRift);
+};
 P.stolen = function (m, carry) {
   if (!crowd) return; _v.set(0, 1.0, 0.55).applyMatrix4(m);
   const p = crowd.reduced ? 1 : 0.85 + 0.15 * Math.sin(crowd.time * 9);
